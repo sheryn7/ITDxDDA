@@ -2,6 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
+using UnityEngine.UI;
+using TMPro;
 
 
 public class ImageTracker : MonoBehaviour
@@ -11,6 +13,12 @@ public class ImageTracker : MonoBehaviour
 
     [SerializeField]
     private GameObject[] placeablePrefabs;
+
+    [SerializeField]
+    private TMP_Text instructionText;
+
+    [SerializeField]
+    private Button plantLogButton;
 
     private Dictionary<string, GameObject> spawnedPrefabs = new Dictionary<string, GameObject>();
 
@@ -81,6 +89,9 @@ public class ImageTracker : MonoBehaviour
                     .transform.localRotation;
 
                     spawnedPrefabs[trackedImage.referenceImage.name].SetActive(true);
+
+                    instructionText.text = "Greenhouse discovered! Drag to rotate and explore.";
+                    plantLogButton.interactable = true;
                 }
             }
         }
