@@ -96,4 +96,20 @@ public class ImageTracker : MonoBehaviour
             }
         }
     }
+
+    public void StopImageTracking()
+    {
+        trackedImageManager.enabled = false;
+
+        foreach (GameObject prefab in spawnedPrefabs.Values)
+        {
+            prefab.transform.SetParent(null);
+            prefab.SetActive(false);
+        }
+    }
+
+    public void ResumeImageTracking()
+    {
+        trackedImageManager.enabled = true;
+    }
 }
