@@ -26,6 +26,8 @@ public class PlantPlacement : MonoBehaviour
     public GameObject placementPanel;
     public GameObject pothosPanel;
     public GameObject pothosSuccessPanel;
+    public GameObject xanaduPanel;
+    public GameObject xanaduSuccessPanel;
 
     private GameObject selectedPrefab;
     private GameObject spawnedPlant;
@@ -131,6 +133,12 @@ public class PlantPlacement : MonoBehaviour
                 pothosPanel.SetActive(true);
             }
 
+            else if (selectedPrefab == xanaduPrefab)
+            {
+                placementPanel.SetActive(false);
+                xanaduPanel.SetActive(true);
+            }
+
             Debug.Log("Plant successfully placed!");
         }
     }
@@ -164,6 +172,8 @@ public class PlantPlacement : MonoBehaviour
         plantLogPanel.SetActive(true);
         pothosPanel.SetActive(false);
         pothosSuccessPanel.SetActive(false);
+        xanaduPanel.SetActive(false);
+        xanaduSuccessPanel.SetActive(false);
     }
 
     void ShowPoster(bool show)
