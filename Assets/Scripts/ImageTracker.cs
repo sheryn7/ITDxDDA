@@ -90,7 +90,7 @@ public class ImageTracker : MonoBehaviour
 
                     spawnedPrefabs[trackedImage.referenceImage.name].SetActive(true);
 
-                    instructionText.text = "Greenhouse discovered! Drag to rotate and explore.";
+                    instructionText.text = "Greenhouse discovered! Tap the rotate button to explore.";
                     plantLogButton.interactable = true;
                 }
             }

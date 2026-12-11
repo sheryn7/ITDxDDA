@@ -4,6 +4,8 @@ using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 using UnityEngine.EventSystems;
 using System.Collections;
+using UnityEngine.UI;
+using TMPro;
 
 public class PlantPlacement : MonoBehaviour
 {
@@ -34,6 +36,20 @@ public class PlantPlacement : MonoBehaviour
     private bool isPlacing = false;
     private bool isTrimming = false;
     private bool hasTrimmed = false;
+
+    [Header("Progress UI")]
+    public Image plantLogProgressFill;
+    public Image pothosProgressFill;
+    public Image xanaduProgressFill;
+
+    public TMP_Text plantLogProgressText;
+    public TMP_Text pothosProgressText;
+    public TMP_Text xanaduProgressText;
+
+    public GameObject finalSuccessPanel;
+
+    private bool pothosCompleted = false;
+    private bool xanaduCompleted = false;
 
     private List<ARRaycastHit> hits = new List<ARRaycastHit>();
 
@@ -174,6 +190,12 @@ public class PlantPlacement : MonoBehaviour
         pothosSuccessPanel.SetActive(false);
         xanaduPanel.SetActive(false);
         xanaduSuccessPanel.SetActive(false);
+
+        if (pothosCompleted && xanaduCompleted)
+        {
+            plantLogPanel.SetActive(false);
+            finalSuccessPanel.SetActive(true);
+        }
     }
 
     void ShowPoster(bool show)
@@ -233,9 +255,57 @@ public class PlantPlacement : MonoBehaviour
         isTrimming = false;
         hasTrimmed = true;
 
+        pothosCompleted = true;
+        UpdateProgressUI();
+
         // Show mission completion popup
         pothosSuccessPanel.SetActive(true);
 
         Debug.Log("Pothos successfully trimmed!");
+    }
+
+    public void CompleteXanadu()
+    {
+        xanaduCompleted = true;
+        UpdateProgressUI();
+
+        xanaduSuccessPanel.SetActive(true);
+
+        Debug.Log("Xanadu successfully watered!");
+    }
+
+    public void UpdateProgressUI()
+    {
+        int completed = 0;
+
+        if (pothosCompleted)
+            completed++;
+
+        if (xanaduCompleted)
+            completed++;
+
+        float progress = completed / 2f;
+
+        plantLogProgressFill.fillAmount = progress;
+        pothosProgressFill.fillAmount = progress;
+        xanaduProgressFill.fillAmount = progress;
+
+        string progressMessage =
+            completed + "/2";
+
+        plantLogProgressText.text = progressMessage;
+        pothosProgressText.text = progressMessage;
+        xanaduProgressText.text = progressMessage;
+    }
+
+    public void ReturnToHome()
+    {
+        finalSuccessPanel.SetActive(false);
+        plantLogPanel.SetActive(false);
+
+        scanPanel.SetActive(true);
+
+        imageTracker.ResumeImageTracking();
+        ShowPoster(true);
     }
 }
