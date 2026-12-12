@@ -73,3 +73,9 @@ crashlytics-build.properties
 # Temporary auto-generated Android Assets
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# EDM4U generated local Maven repository (rebuilt every Android build, ~24 MB)
+/[Aa]ssets/GeneratedLocalRepo/
+
+# Local build output / submission staging
+/Submission/

@@ -1,0 +1,17 @@
+Unity + Firebase project repository:
+https://github.com/sheryn7/ITDxDDA
+
+DDA branch (Firebase, Unity integration and web dashboard):
+https://github.com/sheryn7/ITDxDDA/tree/working-firebase
+
+Web frontend source:
+https://github.com/sheryn7/ITDxDDA/tree/working-firebase/Web
+
+Deployed web dashboard:
+https://ka-mun.github.io/evergreen-dda-web/
+
+Web frontend deployment repository:
+https://github.com/ka-mun/evergreen-dda-web
+
+Firebase project:
+dda-asg1-evergreen
