@@ -1,5 +1,9 @@
 fileFormatVersion: 2
+<<<<<<< HEAD
 guid: e32d1b326331dfa41b7428ecf972677d
+=======
+guid: 57de1d41ee7ea2e4cbb57256e64dfd3b
+>>>>>>> working-firebase
 folderAsset: yes
 DefaultImporter:
   externalObjects: {}
