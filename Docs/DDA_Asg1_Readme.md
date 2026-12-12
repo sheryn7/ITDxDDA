@@ -421,7 +421,7 @@ submission.
 ## 12. Repository
 
 - Source: https://github.com/sheryn7/ITDxDDA
-- DDA branch: `working-firebase`
-- Web source: `Web/` (published to the `gh-pages` branch)
+- Combined branch (AR gameplay + Firebase + web): `integration-test`
+- Web source: `Web/`
 - Web deployment repository: https://github.com/ka-mun/evergreen-dda-web
 - Deployed dashboard: https://ka-mun.github.io/evergreen-dda-web/
