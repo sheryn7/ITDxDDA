@@ -6,19 +6,6 @@ using UnityEngine;
 
 namespace Evergreen.DDA
 {
-    /// <summary>
-    /// All Realtime Database access goes through here.
-    ///
-    /// Data structure (see the DDA readme):
-    ///   users/{uid}/profile    displayName, email, createdAt, lastLogin
-    ///   users/{uid}/progress   score, scannedCount, collectedCount, completed, updatedAt
-    ///   users/{uid}/scanned/{targetId}    true   (set by AR image tracking)
-    ///   users/{uid}/collected/{itemId}    true
-    ///
-    /// Every path is built from the signed-in uid, so one player physically
-    /// cannot write into another player's node. That matches the security rules
-    /// in the readme.
-    /// </summary>
     [DisallowMultipleComponent]
     public class FirebaseDatabaseManager : MonoBehaviour
     {
@@ -46,7 +33,6 @@ namespace Evergreen.DDA
             Instance = this;
         }
 
-        /// <summary>Points all reads and writes at one user's node.</summary>
         public void BindUser(string userId)
         {
             if (string.IsNullOrEmpty(userId))
@@ -79,10 +65,6 @@ namespace Evergreen.DDA
             scannedThisSession.Clear();
         }
 
-        /// <summary>
-        /// Creates users/{uid}/profile and progress on first sign-in,
-        /// and stamps lastLogin on every later sign-in.
-        /// </summary>
         public void EnsureProfile(string email)
         {
             if (!IsBound)
@@ -135,7 +117,6 @@ namespace Evergreen.DDA
             });
         }
 
-        /// <summary>Live listener: updates the HUD whenever the database changes.</summary>
         public void ListenToProgress()
         {
             if (!IsBound) return;
@@ -157,7 +138,6 @@ namespace Evergreen.DDA
                 };
             }
 
-            // Remove first so calling twice never double-subscribes.
             progressRef.ValueChanged -= progressHandler;
             progressRef.ValueChanged += progressHandler;
 
@@ -177,14 +157,11 @@ namespace Evergreen.DDA
                 }
                 else
                 {
-                    // Record exists but progress is missing (e.g. deleted from
-                    // the dashboard). Recreate it so the app keeps working.
                     SaveProgress(new PlayerProgress(0, 0, 0, false, DdaTime.NowUnix()));
                 }
             });
         }
 
-        /// <summary>Adds to the score and writes the whole progress node.</summary>
         public void AddScore(int amount)
         {
             if (!IsBound)
@@ -201,12 +178,10 @@ namespace Evergreen.DDA
             progress.updatedAt = DdaTime.NowUnix();
             Latest = progress;
 
-            // Update the UI first so the button feels instant, then persist.
             ProgressChanged?.Invoke(progress);
             SaveProgress(progress);
         }
 
-        /// <summary>Called by AR image tracking when a target is recognised.</summary>
         public void MarkScanned(string targetId)
         {
             if (!IsBound || string.IsNullOrEmpty(targetId)) return;

@@ -6,22 +6,12 @@ using UnityEngine;
 
 namespace Evergreen.DDA
 {
-    /// <summary>
-    /// Email/password authentication.
-    ///
-    /// Design notes for the DDA readme:
-    /// - Nothing here runs until FirebaseBootstrap reports Ready.
-    /// - Sessions persist: Firebase caches the signed-in user, so reopening the
-    ///   app does not ask for a password again. EnsureInitialised() re-raises
-    ///   SignedIn for that cached user.
-    /// - Raw Firebase error codes are never shown to the player. Describe()
-    ///   converts them into something a person can act on.
-    /// </summary>
     [DisallowMultipleComponent]
+
+
     public class FirebaseAuthManager : MonoBehaviour
     {
         public static FirebaseAuthManager Instance { get; private set; }
-
         private FirebaseAuth auth;
         private bool initialised;
         private string lastNotifiedUserId;
@@ -32,14 +22,10 @@ namespace Evergreen.DDA
         public string UserId => CurrentUser != null ? CurrentUser.UserId : string.Empty;
         public string Email => CurrentUser != null ? CurrentUser.Email : string.Empty;
 
-        /// <summary>Fired with the user after a successful sign in, sign up, or restored session.</summary>
         public event Action<FirebaseUser> SignedIn;
         public event Action SignedOut;
-        /// <summary>Fired with an already-friendly message. Never a raw error code.</summary>
         public event Action<string> Failed;
-        /// <summary>Non-error status messages (e.g. password reset sent).</summary>
         public event Action<string> Info;
-        /// <summary>True while a network request is in flight, so the UI can disable buttons.</summary>
         public event Action<bool> BusyChanged;
 
         private void Awake()
@@ -58,10 +44,6 @@ namespace Evergreen.DDA
             EnsureInitialised();
         }
 
-        /// <summary>
-        /// Idempotent. Safe to call before Firebase is ready; it will retry when
-        /// the bootstrap finishes.
-        /// </summary>
         public void EnsureInitialised()
         {
             if (initialised) return;
@@ -75,7 +57,6 @@ namespace Evergreen.DDA
                 return;
             }
 
-            // Not ready yet: wait once, then initialise.
             bootstrap.StateChanged += RetryWhenReady;
         }
 
@@ -108,7 +89,6 @@ namespace Evergreen.DDA
             initialised = true;
             auth.StateChanged += OnAuthStateChanged;
 
-            // A cached session means the player is already signed in.
             if (auth.CurrentUser != null)
                 NotifySignedIn(auth.CurrentUser);
             else
@@ -118,7 +98,6 @@ namespace Evergreen.DDA
         private void OnAuthStateChanged(object sender, EventArgs eventArgs)
         {
             if (!initialised) return;
-
             FirebaseUser user = auth.CurrentUser;
             if (user != null)
                 NotifySignedIn(user);
@@ -132,18 +111,10 @@ namespace Evergreen.DDA
         private void NotifySignedIn(FirebaseUser user)
         {
             if (user == null) return;
-
-            // SignedIn can arrive twice (explicit success + StateChanged).
-            // Only pass it on when the user actually changed.
             if (user.UserId == lastNotifiedUserId) return;
-
             lastNotifiedUserId = user.UserId;
             SignedIn?.Invoke(user);
         }
-
-        // ------------------------------------------------------------------
-        // Public actions
-        // ------------------------------------------------------------------
 
         public void SignUp(string email, string password)
         {
@@ -166,7 +137,6 @@ namespace Evergreen.DDA
                     FirebaseUser user = task.Result.User;
                     string displayName = SuggestDisplayName(email);
 
-                    // A display name is cosmetic: if it fails, keep going.
                     user.UpdateUserProfileAsync(new UserProfile { DisplayName = displayName })
                         .ContinueWithOnMainThread(profileTask =>
                         {
@@ -235,15 +205,10 @@ namespace Evergreen.DDA
                         return;
                     }
 
-                    // Generic success message on purpose: don't reveal whether the
-                    // email exists (account-enumeration protection).
                     Info?.Invoke("If that email has an account, a reset link was sent.");
                 });
         }
 
-        // ------------------------------------------------------------------
-        // Helpers
-        // ------------------------------------------------------------------
 
         private bool GuardReady()
         {
@@ -254,10 +219,6 @@ namespace Evergreen.DDA
             return false;
         }
 
-        /// <summary>
-        /// Catches the obvious mistakes before spending a network round trip.
-        /// Firebase still validates everything again on its side.
-        /// </summary>
         private bool Validate(string email, string password)
         {
             if (string.IsNullOrWhiteSpace(email))
@@ -299,7 +260,6 @@ namespace Evergreen.DDA
             BusyChanged?.Invoke(busy);
         }
 
-        /// <summary>Maps Firebase error codes to text a player can act on.</summary>
         private static string Describe(Exception exception)
         {
             FirebaseException firebaseException =
@@ -308,9 +268,6 @@ namespace Evergreen.DDA
             if (firebaseException == null)
                 return "Something went wrong. Please try again.";
 
-            // Newer Firebase projects protect against account enumeration by
-            // returning a generic server error. SDK 14 does not map it to an
-            // AuthError, so catch it by message before the switch.
             string rawMessage = firebaseException.Message ?? string.Empty;
             if (rawMessage.IndexOf("internal error", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "Couldn't sign in with those details. New here? Tap CREATE ACCOUNT first.";
@@ -332,8 +289,6 @@ namespace Evergreen.DDA
                 case AuthError.UserNotFound:
                     return "No account found for that email. Tap CREATE ACCOUNT first.";
                 case AuthError.InvalidCredential:
-                    // Newer Firebase projects hide "user not found" behind this
-                    // generic error on purpose (account enumeration protection).
                     return "Email or password is incorrect. If you haven't signed up yet, tap CREATE ACCOUNT.";
                 case AuthError.InvalidApiKey:
                     return "Firebase rejected the API key. Check google-services.json.";

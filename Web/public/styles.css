@@ -1,0 +1,380 @@
+:root {
+  --night: #050d09;
+  --panel: #0f1e16;
+  --field: #08130d;
+  --mint: #7ef0b3;
+  --green: #3fd68a;
+  --green-deep: #14804f;
+  --yellow: #ffda34;
+  --text: #eefaf2;
+  --muted: #8fb3a1;
+  --line: rgba(126, 240, 179, 0.12);
+  --line-strong: rgba(126, 240, 179, 0.28);
+  --danger: #ff6b7a;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { color-scheme: dark; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: "Inter", system-ui, -apple-system, Arial, sans-serif;
+  color: var(--text);
+  background:
+    radial-gradient(1100px 620px at 50% -18%, rgba(63, 214, 138, 0.16), transparent 62%),
+    radial-gradient(800px 500px at 100% 0%, rgba(20, 128, 79, 0.12), transparent 55%),
+    var(--night);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2 { margin: 0; }
+.muted { color: var(--muted); margin: 6px 0 0; font-size: 14px; }
+::selection { background: var(--green); color: #04120b; }
+
+/* ---------- login ---------- */
+.screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.card {
+  background: linear-gradient(180deg, #14251b 0%, var(--panel) 100%);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 28px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+}
+.narrow { width: min(100%, 430px); }
+
+#login-screen .card { position: relative; overflow: hidden; }
+#login-screen .card::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--mint), var(--green) 60%, transparent);
+  box-shadow: 0 0 18px rgba(126, 240, 179, 0.55);
+}
+
+#login-screen h1 {
+  font-family: "Bowlby One", "Inter", sans-serif;
+  font-size: 34px;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-shadow: 0 0 26px rgba(126, 240, 179, 0.22);
+}
+
+label {
+  display: block;
+  margin: 18px 0 7px;
+  font-family: "Reddit Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+input, textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(126, 240, 179, 0.14);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+input:focus, textarea:focus {
+  outline: none;
+  border-color: var(--mint);
+  box-shadow: 0 0 0 3px rgba(126, 240, 179, 0.16), 0 0 18px rgba(63, 214, 138, 0.18);
+}
+textarea { resize: vertical; }
+
+button {
+  margin-top: 22px;
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--green);
+  color: #03110a;
+  font-family: "Reddit Mono", monospace;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 6px 0 var(--green-deep);
+  transition: transform 0.12s, box-shadow 0.12s, filter 0.12s;
+}
+button:hover:not(:disabled) {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.45),
+    0 8px 0 var(--green-deep),
+    0 0 22px rgba(63, 214, 138, 0.45);
+}
+button:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.22),
+    0 2px 0 var(--green-deep);
+}
+button:disabled { opacity: 0.55; cursor: default; }
+button:focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+
+button.secondary {
+  width: auto;
+  margin-top: 0;
+  padding: 10px 18px;
+  background: transparent;
+  color: var(--mint);
+  border: 2px solid var(--line-strong);
+  box-shadow: none;
+  font-size: 12px;
+}
+button.secondary:hover:not(:disabled) {
+  background: rgba(126, 240, 179, 0.08);
+  color: var(--mint);
+  transform: none;
+  box-shadow: 0 0 16px rgba(63, 214, 138, 0.25);
+}
+button.secondary:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+
+.msg { min-height: 20px; margin: 14px 0 0; font-size: 14px; }
+.msg.error { color: var(--danger); }
+.msg.ok { color: var(--mint); }
+
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 28px;
+  background: rgba(5, 13, 9, 0.82);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(126, 240, 179, 0.22);
+  box-shadow: 0 1px 24px rgba(20, 128, 79, 0.18);
+}
+.topbar h1 {
+  font-family: "Bowlby One", "Inter", sans-serif;
+  font-size: 18px;
+  letter-spacing: 0.03em;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* connection state: live vs reconnecting */
+.conn-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  font-family: "Reddit Mono", monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.conn-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.conn-pill[data-state="online"] {
+  color: var(--mint);
+  border-color: rgba(126, 240, 179, 0.35);
+}
+.conn-pill[data-state="online"]::before {
+  background: var(--green);
+  box-shadow: 0 0 8px rgba(63, 214, 138, 0.85);
+}
+.conn-pill[data-state="offline"] {
+  color: var(--yellow);
+  border-color: rgba(255, 218, 52, 0.35);
+}
+.conn-pill[data-state="offline"]::before {
+  background: var(--yellow);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: 20px;
+  align-items: start;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 28px;
+}
+.grid > .wide {
+  grid-column: 1 / -1;
+  order: 3; /* the player table goes last on desktop */
+}
+
+.grid h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  font-family: "Reddit Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.grid h2::before {
+  content: "";
+  width: 4px;
+  height: 14px;
+  border-radius: 2px;
+  background: var(--green);
+  box-shadow: 0 0 10px rgba(126, 240, 179, 0.7);
+}
+
+/* ---------- leaderboard ---------- */
+/* The card stretches to the height of the row; flex: 1 lets the list use the
+   leftover height and each row grows to share it, so the rows spread out. */
+.top-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.lb-row {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lb-row:last-child { border-bottom: 0; }
+
+.lb-rank {
+  flex: 0 0 28px;
+  text-align: center;
+  font-family: "Reddit Mono", monospace;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+
+.lb-name {
+  flex: 0 1 220px;
+  font-size: 14px;
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: color 0.15s;
+}
+
+.lb-points {
+  font-family: "Reddit Mono", monospace;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* leaderboard card stretches to match the content card */
+.grid > .card:first-child {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+}
+/* top three, text colour only */
+.lb-row[data-rank="1"] .lb-rank { color: var(--yellow); }
+.lb-row[data-rank="2"] .lb-rank { color: #d1d5dc; }
+.lb-row[data-rank="3"] .lb-rank { color: #c78f00; }
+.lb-row[data-rank="1"] .lb-name { font-weight: 700; }
+
+.lb-empty {
+  padding: 10px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* ---------- table ---------- */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+thead th {
+  text-align: left;
+  padding: 11px 14px;
+  font-family: "Reddit Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  border-bottom: 2px solid rgba(126, 240, 179, 0.22);
+}
+tbody td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+tbody tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: rgba(126, 240, 179, 0.06); }
+
+#users-empty { margin: 8px 0 0; }
+
+/* ---------- mobile ---------- */
+@media (max-width: 720px) {
+  .grid { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
+  .grid > .wide { order: 0; }
+
+  .topbar { flex-direction: column; align-items: stretch; padding: 14px 16px; }
+  .topbar-actions { width: 100%; flex-wrap: wrap; }
+  button.secondary { width: 100%; }
+
+  thead { display: none; }
+  table, tbody, tr, td { display: block; width: 100%; }
+  tbody tr { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  tbody td {
+    border: 0;
+    padding: 6px 0;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+  tbody td::before {
+    content: attr(data-label);
+    font-family: "Reddit Mono", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+}

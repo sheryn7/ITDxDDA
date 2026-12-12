@@ -5,14 +5,6 @@ using UnityEngine;
 
 namespace Evergreen.DDA
 {
-    /// <summary>
-    /// Starts the Firebase SDK once, before Auth or Database is touched.
-    /// Every other Firebase script waits for <see cref="IsReady"/>.
-    ///
-    /// Why this exists: if Firebase is initialised with a missing or invalid
-    /// google-services.json, every later call fails with a useless null reference.
-    /// This turns that into a readable message on screen instead.
-    /// </summary>
     [DisallowMultipleComponent]
     public class FirebaseBootstrap : MonoBehaviour
     {
@@ -24,7 +16,6 @@ namespace Evergreen.DDA
         public string StatusMessage { get; private set; } = "Not connected";
         public bool IsReady => CurrentState == State.Ready;
 
-        /// <summary>Raised whenever CurrentState or StatusMessage changes.</summary>
         public event Action StateChanged;
 
         private void Awake()
@@ -74,7 +65,6 @@ namespace Evergreen.DDA
                 }
                 else
                 {
-                    // Log the raw enum for debugging, show a friendly line to the player.
                     Debug.LogError("[DDA] Firebase dependencies unavailable: " + status);
                     SetState(State.Failed, DescribeDependencyProblem(status));
                 }

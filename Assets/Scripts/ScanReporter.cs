@@ -4,14 +4,10 @@ using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.ARSubsystems;
 using Evergreen.DDA;
 
-// Sends every newly-seen image target to the Firebase database.
-// The ARTrackedImageManager is found automatically, so this component can
-// live on any GameObject in the scene.
 public class ScanReporter : MonoBehaviour
 {
     private ARTrackedImageManager trackedImageManager;
 
-    // One report per target per play session.
     private readonly HashSet<string> reported = new HashSet<string>();
 
     private void Start()
@@ -58,6 +54,6 @@ public class ScanReporter : MonoBehaviour
 
         Debug.Log("[DDA] Scan reported: " + targetName);
         db.MarkScanned(targetName);
-        db.AddScore(10);
+        db.AddScore(GreenhouseContent.Reward);
     }
 }

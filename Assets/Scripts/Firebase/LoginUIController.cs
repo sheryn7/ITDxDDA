@@ -5,14 +5,6 @@ using UnityEngine.UI;
 
 namespace Evergreen.DDA
 {
-    /// <summary>
-    /// Drives the login screen and the in-game HUD.
-    ///
-    /// Flow: Firebase starts -> if a session is cached the player goes straight
-    /// to the HUD, otherwise the login panel is shown. Signing in binds the
-    /// database to that user and starts the live progress listener, so the score
-    /// on screen is coming from Realtime Database, not from PlayerPrefs.
-    /// </summary>
     public class LoginUIController : MonoBehaviour
     {
         private static readonly Color ErrorColor = new Color(1f, 0.42f, 0.42f);
@@ -61,9 +53,6 @@ namespace Evergreen.DDA
 
             if (bootstrap != null)
                 bootstrap.StateChanged += OnBootstrapChanged;
-
-            // Order matters: subscribe first, then initialise, so a cached
-            // session is not announced before this script is listening.
             auth.EnsureInitialised();
 
             if (auth.IsSignedIn)
@@ -139,10 +128,6 @@ namespace Evergreen.DDA
             }
         }
 
-        // ------------------------------------------------------------------
-        // Button handlers
-        // ------------------------------------------------------------------
-
         private void OnSignInPressed()
         {
             if (!EnsureConnected()) return;
@@ -187,10 +172,6 @@ namespace Evergreen.DDA
             database.AddScore(1);
         }
 
-        // ------------------------------------------------------------------
-        // Firebase events
-        // ------------------------------------------------------------------
-
         private void OnSignedIn(FirebaseUser user)
         {
             if (user == null) return;
@@ -200,7 +181,6 @@ namespace Evergreen.DDA
             if (hudUserText != null)
                 hudUserText.text = "Signed in as " + user.Email;
 
-            // Bind before reading, so every path is uid-scoped.
             database.BindUser(user.UserId);
             database.EnsureProfile(user.Email);
 
@@ -269,14 +249,6 @@ namespace Evergreen.DDA
             ShowStatus(message, MessageKind.Error);
         }
 
-        // ------------------------------------------------------------------
-        // Helpers
-        // ------------------------------------------------------------------
-
-        /// <summary>
-        /// Firebase checks are slow on cold start. Rather than disabling the
-        /// buttons silently, tell the player what is happening and retry.
-        /// </summary>
         private bool EnsureConnected()
         {
             if (bootstrap == null) return false;
