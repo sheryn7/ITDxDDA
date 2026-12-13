@@ -14,8 +14,8 @@ namespace Evergreen.DDA
     /// It reuses the same FirebaseBootstrap / FirebaseAuthManager /
     /// FirebaseDatabaseManager objects as the gameplay scene, so signing in
     /// here carries straight through to the HUD in ITDxDDA.unity.
-    /// On success it loads the AR scene; the AR scene's LoginUIController sees
-    /// the signed-in user and swaps the login card for the HUD.
+    /// On success it loads the AR scene; the AR scene's HudController sees
+    /// the signed-in user and shows the HUD.
     /// </summary>
     [DisallowMultipleComponent]
     public class LoginSceneController : MonoBehaviour

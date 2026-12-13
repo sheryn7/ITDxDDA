@@ -27,19 +27,10 @@ namespace Evergreen.DDA.EditorTools
 
             bool changed = false;
 
-            // 1. Login card + HUD + Firebase managers (Bootstrap/Auth/Database).
-            if (Object.FindFirstObjectByType<LoginUIController>() == null)
-            {
-                DDALoginUISetup.Setup();
-                changed = true;
-                Debug.Log("[DDA] Login UI added to the gameplay scene.");
-            }
-            else
-            {
-                Debug.Log("[DDA] LoginUIController already present — left untouched.");
-            }
+            // Sign-in/out now lives in Assets/Scenes/Login.unity, so the gameplay
+            // scene keeps only the HUD (HudController) and never builds a login card.
 
-            // 2. Scan reporting (finds the ARTrackedImageManager at runtime).
+            // 1. Scan reporting (finds the ARTrackedImageManager at runtime).
             if (Object.FindFirstObjectByType<ScanReporter>() == null)
             {
                 GameObject scanReporter = new GameObject("Scan Reporter");
@@ -53,7 +44,7 @@ namespace Evergreen.DDA.EditorTools
                 Debug.Log("[DDA] ScanReporter already present — left untouched.");
             }
 
-            // 3. Buttons need an EventSystem.
+            // 2. Buttons need an EventSystem.
             if (Object.FindFirstObjectByType<UnityEngine.EventSystems.EventSystem>() == null)
                 Debug.LogWarning("[DDA] No EventSystem in the scene — UI buttons will not respond.");
 
@@ -67,7 +58,7 @@ namespace Evergreen.DDA.EditorTools
 
             int roots = scene.GetRootGameObjects().Length;
             Debug.Log("[DDA] Done. Root objects: " + roots +
-                      " | LoginUIController: " + (Object.FindFirstObjectByType<LoginUIController>() != null) +
+                      " | HudController: " + (Object.FindFirstObjectByType<HudController>() != null) +
                       " | ScanReporter: " + (Object.FindFirstObjectByType<ScanReporter>() != null) +
                       " | FirebaseBootstrap: " + (Object.FindFirstObjectByType<FirebaseBootstrap>() != null));
         }
