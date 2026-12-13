@@ -1,3 +1,9 @@
+/* ============================================================
+   Evergreen · DDA admin dashboard
+   Plain JavaScript + the Firebase compat SDK loaded in index.html.
+   ============================================================ */
+
+// Firebase console → Project settings → Your apps → Web app.
 const firebaseConfig = {
   apiKey: "AIzaSyBnqSvl1ufcZWLalD8jFmpP0AxtLAve7P4",
   authDomain: "dda-asg1-evergreen.firebaseapp.com",
@@ -13,6 +19,7 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.database();
 
+// The game has exactly two plants (Pothos and Xanadu), so progress is out of 2.
 const TOTAL_PLANTS = 2;
 
 /* ---------- page elements ---------- */
@@ -29,6 +36,7 @@ const connStatus = document.getElementById("conn-status");
 const usersBody = document.getElementById("users-body");
 const usersEmpty = document.getElementById("users-empty");
 const usersTable = document.getElementById("users-table");
+// Elements for the overview card
 const statPlayers = document.getElementById("stat-players");
 const statDiscovered = document.getElementById("stat-discovered");
 const statCompleted = document.getElementById("stat-completed");
@@ -91,6 +99,7 @@ function formatDate(unixSeconds) {
   return new Date(Number(unixSeconds) * 1000).toLocaleString();
 }
 
+// Player name: display name, else the part before "@", else the uid.
 function usernameOf(user, uid) {
   const profile = user.profile || {};
   if (profile.displayName && String(profile.displayName).trim()) {
@@ -100,15 +109,19 @@ function usernameOf(user, uid) {
   return uid;
 }
 
+// Capped at TOTAL_PLANTS so a player can never show more than 2/2.
 function plantsOf(user) {
   const count = (user.progress && user.progress.collectedCount) || 0;
   return Math.min(Number(count) || 0, TOTAL_PLANTS);
 }
 
+// True when the player has scanned the greenhouse marker (scanned/greenHouse in the database).
 function foundGreenhouse(user) {
   return !!(user.scanned && user.scanned.greenHouse);
 }
 
+// Names of the plants the player has cared for, read from the "collected" node.
+// Keys such as "pothos" or "xanadu" are shown as "Pothos", "Xanadu".
 function plantNames(user) {
   const collected = user.collected || {};
   return Object.keys(collected)
@@ -119,6 +132,7 @@ function plantNames(user) {
     });
 }
 
+// True when the player has cared for both plants.
 function caredForBoth(user) {
   return plantsOf(user) >= TOTAL_PLANTS || !!(user.progress && user.progress.completed);
 }
@@ -151,6 +165,7 @@ auth.onAuthStateChanged(async (user) => {
   }
 
   try {
+    // Only uids listed under /admins may use the dashboard (enforced by the rules).
     const isAdmin = (await db.ref("admins/" + user.uid).once("value")).exists();
     if (!isAdmin) {
       await auth.signOut();
@@ -172,8 +187,9 @@ auth.onAuthStateChanged(async (user) => {
 /* ---------- players table and overview (every user) ---------- */
 
 function startUsersListener() {
-  // Realtime Database rules, so the table is sorted by the database itself and
-  // Firebase does not warn about a missing index. Before, this read all of "users" unsorted.
+  // The listener uses the indexed query (progress/collectedCount is indexed in the
+  // Realtime Database rules), so the table is sorted by the database itself and
+  // Firebase does not warn about a missing index.
   usersRef = db.ref("users").orderByChild("progress/collectedCount");
 
   usersRef.on("value", (snapshot) => {
@@ -182,15 +198,17 @@ function startUsersListener() {
     snapshot.forEach((child) => {
       users.push({ uid: child.key, ...(child.val() || {}) });
     });
-    users.reverse(); 
-    renderOverview(users); 
+    users.reverse();  // highest first
+    renderOverview(users); // NEW
     renderUsers(users);
   }, (err) => {
+    // Show the problem on the dashboard
     usersEmpty.hidden = false;
     usersEmpty.textContent = errorText(err);
   });
 }
 
+// Fills the "Players at a glance" card from the same snapshot as the table.
 function renderOverview(users) {
   const totalPlayers = users.length;
   const discovered = users.filter(foundGreenhouse).length;
@@ -205,6 +223,7 @@ function renderOverview(users) {
   overallFill.style.width = (possible ? Math.round((caredFor / possible) * 100) : 0) + "%";
 }
 
+// A progress bar cell that looks like the Plant Log bar in the app.
 function progressCell(user) {
   const count = plantsOf(user);
   const wrap = document.createElement("div");
@@ -227,7 +246,7 @@ function progressCell(user) {
 
 function renderUsers(users) {
   usersBody.innerHTML = "";
-  usersEmpty.textContent = "No players yet."; // NEW: resets any earlier error text
+  usersEmpty.textContent = "No players yet.";  // resets any earlier error text
   usersEmpty.hidden = users.length !== 0;
   usersTable.hidden = users.length === 0;
 
@@ -253,7 +272,7 @@ function renderUsers(users) {
       if (value instanceof Node) {
         cell.appendChild(value);
       } else if (label === "Player") {
-        // NEW: name on top, email underneath in a quieter style
+        // Name on top, email underneath in a quieter style
         const [name, email] = String(value).split("\n");
         const nameEl = document.createElement("span");
         nameEl.className = "player-name";
@@ -292,12 +311,12 @@ function startConnectionWatcher() {
 function stopListeners() {
   if (usersRef) usersRef.off();
   if (connectionRef) connectionRef.off();
-  usersRef = connectionRef = null; // CHANGED: leaderboardRef removed
+  usersRef = connectionRef = null;
   isOnline = false;
   saving = false;
   saveContentBtn.disabled = false;
   usersBody.innerHTML = "";
-  renderOverview([]); // NEW: clears the overview numbers on sign-out
+  renderOverview([]);  // clears the overview numbers on sign-out
 }
 
 /* ---------- content editor (content/greenhouse) ---------- */
@@ -335,6 +354,7 @@ saveContentBtn.addEventListener("click", async () => {
       reward: null, // removes the obsolete score-reward field on the next save
       updatedAt: Date.now()
     });
+    // Confirm the save to the admin
     showMsg(contentMsg, "Saved. The app picks this up straight away.", false);
   } catch (err) {
     showMsg(contentMsg, errorText(err), true);

@@ -1,19 +1,22 @@
 /* ============================================================
-   Evergreen admin dashboard styles
+   Evergreen · admin dashboard styles
+   Colours and type follow the Unity app: forest green cards on a cream page,
+   serif headings, and a red Sign out button. Colours were matched by eye
+   from the app screenshots, so adjust the values in :root if needed.
    ============================================================ */
 
 :root {
-  /* CHANGED: dark mint theme replaced by the app's forest green and cream */
-  --paper: #f7f1e2;        /* page background*/
-  --paper-deep: #ece4cf;   /* bar track */
+  /* Palette taken from the app */
+  --paper: #f7f1e2;        /* page background, like the app's cream screens */
+  --paper-deep: #ece4cf;   /* bar track, soft dividers on cream */
   --forest: #46563f;       /* card colour, the app's main green */
   --forest-deep: #333f2e;  /* buttons and fields' text on green */
   --ink: #2b3527;          /* text on cream */
   --cream: #f6f0df;        /* text on green */
   --cream-soft: rgba(246, 240, 223, 0.72);
   --line-on-green: rgba(246, 240, 223, 0.18);
-  --gold: #f2a516;         /*Stars */
-  --red: #b33a3a;          /*Sign Out*/
+  --gold: #f2a516;         /* the congratulations stars */
+  --red: #b33a3a;          /* the app's Sign Out button */
   --error-on-green: #ffc9bf;
   --ok-on-green: #d6edb8;
 }
@@ -26,7 +29,7 @@ body {
   min-height: 100vh;
   font-family: "Inter", Arial, sans-serif;
   color: var(--ink);
-  /* CHANGED: warm paper background with a faint lighter patch, like the app's paper texture */
+  /* Warm paper background with a faint lighter patch, like the app's paper texture */
   background:
     radial-gradient(900px 520px at 50% -10%, rgba(255, 255, 255, 0.7), transparent 70%),
     var(--paper);
@@ -35,15 +38,13 @@ body {
 
 h1, h2 {
   margin: 0;
-  font-family: "Playfair Display", Georgia, serif; /* CHANGED: the app's serif headings */
+  font-family: "Playfair Display", Georgia, serif; /* the app's serif headings */
   font-weight: 700;
 }
 .muted { color: var(--cream-soft); margin: 6px 0 0; font-size: 14px; }
 ::selection { background: var(--gold); color: var(--ink); }
 
 /* ---------- wordmark ---------- */
-.wordmark { display: block; width: min(300px, 80%); height: auto; margin: 0 auto; }
-.wordmark.small { width: auto; height: 46px; margin: 0; }
 .wordmark-text {
   display: block;
   font-family: "Cookie", cursive;
@@ -62,7 +63,7 @@ h1, h2 {
   padding: 24px;
 }
 
-/* Stacks illustration, wordmark and card like the app's log in screen */
+/* Stacks the wordmark and login card, like the app's Log In screen */
 .login-stack {
   width: min(100%, 430px);
   display: flex;
@@ -70,10 +71,9 @@ h1, h2 {
   align-items: center;
   gap: 8px;
 }
-.login-art { width: min(260px, 62%); height: auto; }
 .login-stack .card { width: 100%; margin-top: 10px; }
 
-/* green rounded card with cream text instead of the dark glowing panel */
+/* Green rounded card with cream text, used for every panel */
 .card {
   background: var(--forest);
   color: var(--cream);
@@ -86,6 +86,7 @@ h1, h2 {
 .card h1 { font-size: 24px; color: var(--cream); }
 .card h2 { font-size: 22px; color: var(--cream); margin-bottom: 4px; }
 
+/* Form labels */
 label {
   display: block;
   margin: 18px 0 7px;
@@ -94,6 +95,7 @@ label {
   color: var(--cream);
 }
 
+/* White fields, like the app's inputs */
 input, textarea {
   width: 100%;
   padding: 12px 14px;
@@ -110,6 +112,7 @@ input:focus, textarea:focus {
 }
 textarea { resize: vertical; }
 
+/* Buttons: dark green by default, like the app's Log In button */
 button {
   margin-top: 22px;
   width: 100%;
@@ -128,12 +131,14 @@ button:active:not(:disabled) { filter: brightness(0.95); }
 button:disabled { opacity: 0.55; cursor: default; }
 button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
+/* The Save button is cream, like the app's Plant Log button */
 #save-content-btn {
   background: var(--cream);
   color: var(--forest-deep);
   border-color: transparent;
 }
 
+/* Red Sign out button, like the app's */
 button.danger {
   width: auto;
   margin-top: 0;
@@ -145,10 +150,11 @@ button.danger {
 }
 
 .msg { min-height: 20px; margin: 14px 0 0; font-size: 14px; }
-.msg.error { color: var(--error-on-green); } /* CHANGED: readable on green */
+.msg.error { color: var(--error-on-green); } /* readable on green */
 .msg.ok { color: var(--ok-on-green); }
 
 /* ---------- top bar ---------- */
+/* Cream bar that stays at the top while scrolling */
 .topbar {
   position: sticky;
   top: 0;
@@ -168,6 +174,7 @@ button.danger {
 
 .topbar-actions { display: flex; align-items: center; gap: 12px; }
 
+/* connection state: live vs reconnecting */
 .conn-pill {
   display: inline-flex;
   align-items: center;
@@ -203,6 +210,7 @@ button.danger {
   padding: 28px;
 }
 .grid > .wide { grid-column: 1 / -1; }
+
 /* ---------- overview ---------- */
 .stats {
   display: grid;
@@ -235,6 +243,7 @@ button.danger {
   font-weight: 600;
 }
 
+/* progress bar, styled like the Plant Log bar in the app (dark fill, pale track) */
 .bar {
   height: 12px;
   border-radius: 999px;
@@ -288,6 +297,7 @@ tbody tr:hover { background: rgba(246, 240, 223, 0.07); }
   .topbar { flex-direction: column; align-items: stretch; padding: 12px 16px; }
   .topbar-actions { width: 100%; justify-content: space-between; }
 
+  /* The three stat tiles stack so the labels stay readable */
   .stats { grid-template-columns: 1fr; }
 
   thead { display: none; }
@@ -312,7 +322,7 @@ tbody tr:hover { background: rgba(246, 240, 223, 0.07); }
   .progress-cell { min-width: 0; flex: 1; justify-content: flex-end; max-width: 60%; }
 }
 
-
+/* Respect people who turn animations off */
 @media (prefers-reduced-motion: reduce) {
   .bar-fill, button, input, textarea { transition: none; }
 }
