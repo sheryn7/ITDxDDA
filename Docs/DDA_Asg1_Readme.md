@@ -3,16 +3,17 @@
 **Module:** ITD — Immersive Media
 **Class:** Diploma in Immersive Media, Year 2 (2026/27), Semester 2.2
 **Team:** Kamun (Kamun4277@gmail.com) · Sheryn Batrisyia
-**Submission date:** 13 December 2026
+**Submission date:** 20 December 2026 (extended deadline)
 
 ---
 
 ## 1. What the application is
 
 *Evergreen* is an AR greenhouse experience. The player points an Android phone at a
-printed image target, a 3D greenhouse appears, and scanning it records progress in
-Firebase. A separate web dashboard lets an administrator watch players, edit the
-greenhouse content, and see changes appear in the running app in real time.
+printed image target, a 3D greenhouse appears, and finding and caring for the plants
+records progress in Firebase. A separate web dashboard lets an administrator watch
+players and edit greenhouse content; the running app receives those content edits in
+real time.
 
 This document covers the **DDA (data-driven application)** side of the assignment:
 Firebase Authentication, Realtime Database, the web administration frontend, and the
@@ -59,8 +60,8 @@ Sheryn Batrisyia; the final APK was built from the combined project by Kamun.
 5. Sign in with an existing account or tap **Register** to create one. The app then loads
    `Assets/Scenes/ITDxDDA.unity` (scene 1) with the HUD already signed in.
 
-> The AR scene keeps a compact fallback login card on its `DDA Canvas`, used only if a
-> player signs out from the HUD.
+> Signing out always returns to `Login.unity`; no DDA login card is placed over the AR
+> interface.
 
 > **Demonstration account:** `123@gmail.com` / `[demo password — fill this in on the PDF only, not in the repo]`
 > This account is also the administrator (`admins/<uid> = true`).
@@ -106,11 +107,11 @@ in, but sees *"This account is not an admin."* and is signed out.
 | Where | Content | Source |
 |---|---|---|
 | Login screen | Team's own Log In / Register design: email, password, confirm password, error line, page switch | `Assets/Scenes/Login.unity` + Firebase Auth |
-| HUD | Signed-in email, score, number of scans | `users/{uid}/progress` (live) |
-| Content card | Greenhouse title, description, reward per scan | `content/greenhouse` (live) |
-| Web — players table | Email, score, scans, completed, last login | `users` (live listener) |
-| Web — leaderboard | Top 10 players by score, name + points | `users` ordered by `progress/score` |
-| Web — content editor | Greenhouse title, description, reward | `content/greenhouse` (read + write) |
+| Evergreen header | Plants discovered out of the total (e.g. `1/2 plants discovered`) | `users/{uid}/progress` (live) |
+| Unity content receiver | Latest greenhouse title/description, exposed to team UI through `GreenhouseContent.Changed`; no separate card is drawn | `content/greenhouse` (live) |
+| Web — players table | Email, plants discovered, scans, completed, last login | `users` (live listener) |
+| Web — leaderboard | Top 10 players by plants discovered, name + count | `users` ordered by `progress/collectedCount` |
+| Web — content editor | Greenhouse title, description | `content/greenhouse` (read + write) |
 | Web — connection pill | `Live` / `Reconnecting.` | `.info/connected` |
 
 ### Database shape
@@ -121,7 +122,6 @@ users/{uid}/profile/displayName     string
 users/{uid}/profile/email           string
 users/{uid}/profile/createdAt       unix seconds
 users/{uid}/profile/lastLogin       unix seconds
-users/{uid}/progress/score          number
 users/{uid}/progress/scannedCount   number
 users/{uid}/progress/collectedCount number
 users/{uid}/progress/completed      boolean
@@ -130,7 +130,6 @@ users/{uid}/scanned/{targetId}      = true
 users/{uid}/collected/{itemId}      = true
 content/greenhouse/title            string
 content/greenhouse/description      string
-content/greenhouse/reward           number
 content/greenhouse/updatedAt        unix seconds
 ```
 
@@ -156,7 +155,7 @@ signed-in user is not entitled to.
 
     "users": {
       ".read": "auth != null && root.child('admins').child(auth.uid).val() === true",
-      ".indexOn": ["progress/score"],
+      ".indexOn": ["progress/collectedCount"],
 
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
@@ -178,8 +177,8 @@ What this gives us:
 - **Administrators** can read all of `users`; the leaderboard query therefore works.
 - **Content** is publicly readable (the Unity app reads it after sign-in) but only
   administrators can change it.
-- `.indexOn: ["progress/score"]` keeps the ordered leaderboard query fast and stops
-  Firebase warning about unindexed queries.
+- `.indexOn: ["progress/collectedCount"]` keeps the ordered leaderboard query fast and
+  stops Firebase warning about unindexed queries.
 
 **Verified behaviour**
 
@@ -219,7 +218,7 @@ shown there.
 Additional behaviour:
 
 - Session persists across app restarts (`auth.CurrentUser` is restored).
-- Sign-out clears all database listeners and returns to the login card.
+- Sign-out clears all database listeners and returns to the Login scene.
 - The sign-in form is disabled while a request is in flight.
 - Retrying after a failed Firebase start re-runs initialisation instead of asking the
   user to restart.
@@ -229,18 +228,21 @@ Additional behaviour:
 ## 7. Real-time behaviour and fallback
 
 **Unity → Firebase → web**
-1. `ScanReporter` detects a tracked image.
-2. It writes `users/{uid}/scanned/{targetId} = true`.
-3. It calls `AddScore(GreenhouseContent.Reward)` and increments `scannedCount`.
-4. The dashboard's `users` listener fires: the table row and leaderboard update with no
-   refresh.
+1. `ScanReporter` detects a tracked image and writes
+   `users/{uid}/scanned/{targetId} = true`, incrementing `scannedCount`.
+2. Completing a plant task in the plant log (trimming the pothos, watering the xanadu)
+   calls `MarkPlantCollected`, which writes `users/{uid}/collected/{plantId} = true`
+   and increments `collectedCount`.
+3. The HUD shows the new count as `1/2 plants discovered`.
+4. The dashboard's `users` listener fires: the table row updates, and the indexed
+   `collectedCount` query refreshes the leaderboard, with no page refresh.
 
 **Web → Firebase → Unity**
-1. The administrator edits the greenhouse title/description/reward and presses **SAVE**.
+1. The administrator edits the greenhouse title/description and presses **SAVE**.
 2. `content/greenhouse` is updated.
-3. `GreenhouseContent` in the running app receives `ValueChanged` and updates the
-   content card immediately.
-4. The next scan awards the new reward value.
+3. `GreenhouseContent` in the running app receives `ValueChanged`, caches the latest
+   title/description and raises `Changed` for a team UI element. It deliberately draws
+   no separate greenhouse card over the AR interface.
 
 **Fallback when the connection drops**
 
@@ -248,7 +250,7 @@ Additional behaviour:
 |---|---|
 | Unity startup | `FirebaseBootstrap` retries initialisation and reports state; the UI can retry |
 | Unity data | `KeepSynced(true)` on the progress and content nodes; writes are guarded and report a readable error |
-| Unity content | Last successful payload cached in `PlayerPrefs`, so the card never blanks |
+| Unity content | Last successful payload cached in `PlayerPrefs`, so the latest values survive a dropped connection |
 | Web | `.info/connected` listener shows `Live` / `Reconnecting.`; SAVE is disabled while offline and explains why if pressed |
 | Both | Listeners are detached on sign-out so no stale callbacks run |
 
@@ -283,17 +285,21 @@ the HUD appears already signed in.
 
 ```
 +--------------------------------------+
-| Signed in as player@example.com      |
-| Score 410   |   Scanned 3            |
+| Evergreen                  [SIGN OUT]|
+| 1/2 plants discovered                |
 |                                      |
-| [ DEMO +1 POINT ]        [ SIGN OUT ]|
-| +----------------------------------+ |
-| | Greenhouse                       | |
-| | Reward 25 pts per scan           | |
-| | A glasshouse alive with plants.  | |
-| +----------------------------------+ |
+|       AR camera + team's scan UI     |
+|                                      |
+| [           Plant Log             ]  |
 +--------------------------------------+
 ```
+
+The counter is the existing `ARCanvas/ScanPanel/TopBanner/ProgressText` element inside
+the team's green Evergreen header, not another DDA panel. The signed-in email, demo
+button and greenhouse card are removed. The only separate DDA control is the small
+Sign Out button at the top-right. The count uses the same `collectedCount` as the plant
+log; the total lives in `GardenGoal.TotalPlants` and is **2** because the plant log
+currently has two plants (Pothos and Xanadu).
 
 ### 8.3 Game flow
 
@@ -312,7 +318,7 @@ Login scene (Firebase initialises here)
 Sign in / create account
   │
   ▼
-AR scene — HUD + live score + greenhouse content card
+AR scene — Evergreen header + live plant count
   │
   ▼
 Point camera at image target
@@ -323,13 +329,17 @@ Greenhouse appears
   ▼
 Scan reported
   ├─ write scanned/{targetId}
-  ├─ score += reward
   └─ scannedCount += 1
+  │
+  ▼
+Plant task completed (trim pothos / water xanadu)
+  ├─ write collected/{plantId}
+  └─ collectedCount += 1  ──► HUD "1/2 plants discovered"
   │
   ▼
 Dashboard updates instantly (table + leaderboard)
   │
-  └─ Admin edits content ──► app card updates instantly
+  └─ Admin edits content ──► app receives and caches the new values instantly
 ```
 
 ### 8.4 Web dashboard
@@ -341,17 +351,17 @@ Dashboard updates instantly (table + leaderboard)
 +--------------------------------------------------------------+
 | PLAYERS (LIVE)                                               |
 | ------------------------------------------------------------ |
-| Email               Score   Scanned   Completed   Last login |
-| ravi@…                410       1        No          …       |
-| aisha@…               340       1        No          …       |
+| Email               Plants   Scanned   Completed   Last login |
+| ravi@…                   2         3        Yes         …       |
+| aisha@…                  1         1         No         …       |
 | ------------------------------------------------------------ |
 +---------------------------+----------------------------------+
 | LEADERBOARD (TOP 10)      | CONTENT · GREENHOUSE            |
-| 1  Ravi          410 pts  | Title    [ Greenhouse         ]  |
-| 2  Aisha         340 pts  | Desc     [ …                  ]  |
-| 3  Daniel        180 pts  | Reward   [ 25                 ]  |
-| 4  Mei Ling       60 pts  |                                  |
-| 5  Player Two     10 pts  | [            SAVE             ]  |
+| 1  Ravi           2 plants| Title    [ Greenhouse         ]  |
+| 2  Aisha          1 plant | Desc     [ …                  ]  |
+| 3  Daniel         1 plant |                                  |
+| 4  Mei Ling       0 plants|                                  |
+| 5  Player Two     0 plants| [            SAVE             ]  |
 +---------------------------+----------------------------------+
 ```
 
@@ -386,10 +396,12 @@ The detailed checklist is in `DDA_Asg1_FeatureChecklist.pdf`.
 
 - Administrator rights are a database flag (`admins/<uid>`), not a Firebase custom
   claim. Adding an administrator requires writing that node.
-- The greenhouse content card appears only after sign-in, because the app reads
-  `content/greenhouse` once a user is authenticated.
-- The reward shown in the app is the last value received (or the cached value). If an
-  administrator changes it while the app is closed, the app picks it up on next launch.
+- The app reads `content/greenhouse` only after sign-in. There is currently no separate
+  in-app greenhouse card: `GreenhouseContent` still receives and caches the values and
+  exposes `Changed` so a future element in the team's own UI can display them.
+- The plants-discovered total is fixed at **2** (`GardenGoal.TotalPlants`) to match the
+  current plant log. Adding a plant means updating that constant and the plant log UI
+  together.
 - The leaderboard shows the top 10 only.
 - If a player's `profile/displayName` is missing, the leaderboard falls back to the
   email prefix, then the uid.
@@ -408,8 +420,9 @@ The detailed checklist is in `DDA_Asg1_FeatureChecklist.pdf`.
 ### AI assistance
 
 Parts of the C# Firebase scripts (`FirebaseAuthManager`, `FirebaseDatabaseManager`,
-`LoginUIController`, `LoginSceneController`, `GreenhouseContent`), the editor setup tools
-(`DDALoginUISetup`, `DDALoginSceneSetup`) and the web dashboard
+`PlayerData`, `HudController`, `LoginUIController`, `LoginSceneController`,
+`GreenhouseContent`, `ScanReporter`, `PlantPlacement`), the editor setup tools
+(`DDALoginUISetup`, `DDALoginSceneSetup`, `DDAHudLayout`) and the web dashboard
 (`Web/public/app.js`, `index.html`, `styles.css`) were drafted with the assistance of an
 AI coding assistant (OpenCode, Big Pickle model, December 2026). All generated code was
 reviewed, tested on-device and modified by the author before submission.

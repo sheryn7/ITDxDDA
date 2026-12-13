@@ -11,10 +11,18 @@ namespace Evergreen.DDA
         public long lastLogin;
     }
 
+    /// <summary>
+    /// How many plants the player can collect. Keep this in sync with the
+    /// plant log (Pothos + Xanadu); change it here if more plants are added.
+    /// </summary>
+    public static class GardenGoal
+    {
+        public const int TotalPlants = 2;
+    }
+
     [Serializable]
     public class PlayerProgress
     {
-        public int score;
         public int scannedCount;
         public int collectedCount;
         public bool completed;
@@ -24,9 +32,8 @@ namespace Evergreen.DDA
         {
         }
 
-        public PlayerProgress(int score, int scannedCount, int collectedCount, bool completed, long updatedAt)
+        public PlayerProgress(int scannedCount, int collectedCount, bool completed, long updatedAt)
         {
-            this.score = score;
             this.scannedCount = scannedCount;
             this.collectedCount = collectedCount;
             this.completed = completed;

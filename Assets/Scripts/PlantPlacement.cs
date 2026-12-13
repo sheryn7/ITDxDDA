@@ -6,6 +6,7 @@ using UnityEngine.EventSystems;
 using System.Collections;
 using UnityEngine.UI;
 using TMPro;
+using Evergreen.DDA;
 
 public class PlantPlacement : MonoBehaviour
 {
@@ -52,6 +53,34 @@ public class PlantPlacement : MonoBehaviour
     private bool xanaduCompleted = false;
 
     private List<ARRaycastHit> hits = new List<ARRaycastHit>();
+
+    private void Start()
+    {
+        StartCoroutine(RestoreCollected());
+    }
+
+    private IEnumerator RestoreCollected()
+    {
+        // Firebase binds after sign-in, which can be a moment after this scene
+        // loads; wait for it briefly before asking which plants are collected.
+        float remaining = 10f;
+        while (remaining > 0f &&
+               (FirebaseDatabaseManager.Instance == null || !FirebaseDatabaseManager.Instance.IsBound))
+        {
+            remaining -= Time.deltaTime;
+            yield return null;
+        }
+
+        FirebaseDatabaseManager db = FirebaseDatabaseManager.Instance;
+        if (db == null || !db.IsBound) yield break;
+
+        db.ReadCollected(collected =>
+        {
+            pothosCompleted = collected.Contains("pothos");
+            xanaduCompleted = collected.Contains("xanadu");
+            UpdateProgressUI();
+        });
+    }
 
     public void OpenPlantLog()
     {
@@ -257,6 +286,7 @@ public class PlantPlacement : MonoBehaviour
 
         pothosCompleted = true;
         UpdateProgressUI();
+        MarkCollected("pothos");
 
         // Show mission completion popup
         pothosSuccessPanel.SetActive(true);
@@ -268,10 +298,17 @@ public class PlantPlacement : MonoBehaviour
     {
         xanaduCompleted = true;
         UpdateProgressUI();
+        MarkCollected("xanadu");
 
         xanaduSuccessPanel.SetActive(true);
 
         Debug.Log("Xanadu successfully watered!");
+    }
+
+    private static void MarkCollected(string plantId)
+    {
+        FirebaseDatabaseManager db = FirebaseDatabaseManager.Instance;
+        if (db != null) db.MarkPlantCollected(plantId);
     }
 
     public void UpdateProgressUI()
@@ -284,14 +321,14 @@ public class PlantPlacement : MonoBehaviour
         if (xanaduCompleted)
             completed++;
 
-        float progress = completed / 2f;
+        float progress = completed / (float)GardenGoal.TotalPlants;
 
         plantLogProgressFill.fillAmount = progress;
         pothosProgressFill.fillAmount = progress;
         xanaduProgressFill.fillAmount = progress;
 
         string progressMessage =
-            completed + "/2";
+            completed + "/" + GardenGoal.TotalPlants;
 
         plantLogProgressText.text = progressMessage;
         pothosProgressText.text = progressMessage;

@@ -7,21 +7,19 @@ using UnityEngine.UI;
 namespace Evergreen.DDA
 {
     /// <summary>
-    /// HUD for the AR gameplay scene: shows who is signed in and their score.
+    /// Minimal HUD for the AR gameplay scene. The plants-discovered counter is
+    /// written directly into the team's existing Evergreen top banner, and the
+    /// only separate DDA control left on screen is a small Sign Out button.
     ///
-    /// The login form itself lives in the team's own screen
-    /// (Assets/Scenes/Login.unity, driven by LoginSceneController) and is the
-    /// only place credentials are entered. This scene therefore never shows a
-    /// login card: signing out loads the Login scene again.
+    /// The login form itself lives in Assets/Scenes/Login.unity. Signing out
+    /// clears the Firebase session and loads that scene again.
     /// </summary>
     [DisallowMultipleComponent]
     public class HudController : MonoBehaviour
     {
         [Header("HUD")]
-        [SerializeField] private TMP_Text hudUserText;
-        [SerializeField] private TMP_Text hudScoreText;
+        [SerializeField] private TMP_Text hudPlantsText;
         [SerializeField] private Button signOutButton;
-        [SerializeField] private Button demoScoreButton;
 
         [Header("Flow")]
         [SerializeField] private string loginScene = "Login";
@@ -30,6 +28,94 @@ namespace Evergreen.DDA
         private FirebaseAuthManager auth;
         private FirebaseDatabaseManager database;
         private bool leaving;
+
+        /// <summary>
+        /// Removes the old DDA strip and leaves only a small Sign Out button
+        /// over the top-right of the team's banner. The counter itself belongs
+        /// to ARCanvas/ScanPanel/TopBanner and is not duplicated here.
+        /// </summary>
+        public static void ApplyCompactLayout(Transform canvas)
+        {
+            if (canvas == null) return;
+
+            RectTransform panel = canvas.Find("HUD Panel") as RectTransform;
+            if (panel == null) return;
+
+            Image background = panel.GetComponent<Image>();
+            if (background != null) background.enabled = false;
+
+            // Transparent overlay matching the 320-unit Evergreen header.
+            Place(panel, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f),
+                Vector2.zero, new Vector2(0f, 320f));
+
+            SetChildActive(panel, "User Text", false);
+            SetChildActive(panel, "Score Text", false);
+            SetChildActive(panel, "Demo Score Button", false);
+            SetChildActive(panel, "Sign Out Button", true);
+
+            PlaceChild(panel, "Sign Out Button", new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-24f, -24f), new Vector2(150f, 60f));
+
+            TMP_Text signOutLabel = panel.Find("Sign Out Button/Label")?.GetComponent<TMP_Text>();
+            if (signOutLabel != null)
+            {
+                signOutLabel.text = "SIGN OUT";
+                signOutLabel.fontSize = 22f;
+            }
+
+            Debug.Log("[DDA] HUD layout: counter in Evergreen header; Sign Out only.");
+        }
+
+        private static void SetChildActive(Transform parent, string name, bool active)
+        {
+            Transform child = parent.Find(name);
+            if (child != null) child.gameObject.SetActive(active);
+        }
+
+        private static void PlaceChild(RectTransform parent, string name,
+            Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+        {
+            RectTransform child = parent.Find(name) as RectTransform;
+            if (child == null) return;
+
+            Place(child, anchor, anchor, pivot, position, size);
+        }
+
+        private static void Place(RectTransform rect, Vector2 anchorMin, Vector2 anchorMax,
+            Vector2 pivot, Vector2 position, Vector2 size)
+        {
+            rect.anchorMin = anchorMin;
+            rect.anchorMax = anchorMax;
+            rect.pivot = pivot;
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+        }
+
+        private void Awake()
+        {
+            ApplyCompactLayout(transform);
+            ResolveHeaderText();
+
+            if (hudPlantsText != null)
+            {
+                hudPlantsText.text = "0/" + GardenGoal.TotalPlants + " plants discovered";
+                hudPlantsText.fontSize = 30f;
+                hudPlantsText.color = Color.white;
+                hudPlantsText.rectTransform.sizeDelta = new Vector2(600f, 60f);
+            }
+        }
+
+        private void ResolveHeaderText()
+        {
+            if (hudPlantsText != null) return;
+
+            GameObject arCanvas = GameObject.Find("ARCanvas");
+            if (arCanvas != null)
+            {
+                hudPlantsText = arCanvas.transform
+                    .Find("ScanPanel/TopBanner/ProgressText")?.GetComponent<TMP_Text>();
+            }
+        }
 
         private void Start()
         {
@@ -104,7 +190,6 @@ namespace Evergreen.DDA
         private void BindUiEvents()
         {
             if (signOutButton != null) signOutButton.onClick.AddListener(OnSignOutPressed);
-            if (demoScoreButton != null) demoScoreButton.onClick.AddListener(OnDemoScorePressed);
         }
 
         private void OnSignOutPressed()
@@ -125,24 +210,9 @@ namespace Evergreen.DDA
             }
         }
 
-        private void OnDemoScorePressed()
-        {
-            if (auth == null || !auth.IsSignedIn)
-            {
-                Debug.LogWarning("[DDA] Sign in first.");
-                return;
-            }
-
-            // Proves the write path from the app to Realtime Database.
-            database.AddScore(1);
-        }
-
         private void OnSignedIn(FirebaseUser user)
         {
             if (user == null) return;
-
-            if (hudUserText != null)
-                hudUserText.text = "Signed in as " + user.Email;
 
             database.BindUser(user.UserId);
             database.EnsureProfile(user.Email);
@@ -170,10 +240,10 @@ namespace Evergreen.DDA
         {
             if (progress == null) return;
 
-            if (hudScoreText != null)
+            if (hudPlantsText != null)
             {
-                hudScoreText.text = "Score " + progress.score +
-                                    "   |   Scanned " + progress.scannedCount;
+                hudPlantsText.text = progress.collectedCount + "/" + GardenGoal.TotalPlants +
+                                     " plants discovered";
             }
         }
 

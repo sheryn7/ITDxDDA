@@ -36,7 +36,6 @@ const usersTable = document.getElementById("users-table");
 const topList = document.getElementById("top-list");
 const contentTitle = document.getElementById("content-title");
 const contentDescription = document.getElementById("content-description");
-const contentReward = document.getElementById("content-reward");
 const saveContentBtn = document.getElementById("save-content-btn");
 const contentMsg = document.getElementById("content-msg");
 
@@ -103,8 +102,8 @@ function usernameOf(user, uid) {
   return uid;
 }
 
-function scoreOf(user) {
-  return (user.progress && user.progress.score) || 0;
+function plantsOf(user) {
+  return (user.progress && user.progress.collectedCount) || 0;
 }
 
 /* ---------- sign in / sign out ---------- */
@@ -162,7 +161,7 @@ function startUsersListener() {
 
   usersRef.on("value", (snapshot) => {
     const users = Object.entries(snapshot.val() || {}).map(([uid, data]) => ({ uid, ...data }));
-    users.sort((a, b) => scoreOf(b) - scoreOf(a));
+    users.sort((a, b) => plantsOf(b) - plantsOf(a));
     renderUsers(users);
   }, (err) => showMsg(loginMsg, errorText(err), true));
 }
@@ -179,7 +178,7 @@ function renderUsers(users) {
 
     const cells = [
       ["Email", profile.email || "—"],
-      ["Score", progress.score ?? 0],
+      ["Plants", progress.collectedCount ?? 0],
       ["Scanned", progress.scannedCount ?? 0],
       ["Completed", progress.completed ? "Yes" : "No"],
       ["Last login", formatDate(profile.lastLogin)]
@@ -199,16 +198,17 @@ function renderUsers(users) {
 /* ---------- leaderboard (top 10) ---------- */
 
 function startLeaderboard() {
-  // Database sorts by progress/score; users without a score are not returned.
-  leaderboardRef = db.ref("users").orderByChild("progress/score").limitToLast(10);
+  // progress/collectedCount is indexed in the Realtime Database rules, so this
+  // ordered query stays fast and Firebase does not warn about a missing index.
+  leaderboardRef = db.ref("users").orderByChild("progress/collectedCount").limitToLast(10);
 
   leaderboardRef.on("value", (snapshot) => {
     const rows = [];
     snapshot.forEach((child) => {
       const user = child.val() || {};
-      rows.push({ name: usernameOf(user, child.key), score: scoreOf(user) });
+      rows.push({ name: usernameOf(user, child.key), plants: plantsOf(user) });
     });
-    rows.sort((a, b) => b.score - a.score);
+    rows.sort((a, b) => b.plants - a.plants);
     renderLeaderboard(rows);
   }, (err) => console.error("[leaderboard] read failed:", errorText(err)));
 }
@@ -242,7 +242,7 @@ function renderLeaderboard(rows) {
 
     const points = document.createElement("span");
     points.className = "lb-points";
-    points.textContent = row.score.toLocaleString() + " pts";
+    points.textContent = row.plants.toLocaleString() + " plants";
 
     item.append(rankBadge, name, points);
     topList.appendChild(item);
@@ -281,7 +281,6 @@ async function loadContent() {
     const content = (await db.ref("content/greenhouse").once("value")).val() || {};
     contentTitle.value = content.title || "";
     contentDescription.value = content.description || "";
-    contentReward.value = content.reward ?? 0;
   } catch (err) {
     showMsg(contentMsg, errorText(err), true);
   }
@@ -307,7 +306,7 @@ saveContentBtn.addEventListener("click", async () => {
     await db.ref("content/greenhouse").update({
       title,
       description: contentDescription.value.trim(),
-      reward: Number(contentReward.value) || 0,
+      reward: null, // removes the obsolete score-reward field on the next save
       updatedAt: Date.now()
     });
     showMsg(contentMsg, "Saved.", false);

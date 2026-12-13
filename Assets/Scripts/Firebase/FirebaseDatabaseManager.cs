@@ -14,6 +14,7 @@ namespace Evergreen.DDA
         private DatabaseReference userRef;
         private EventHandler<ValueChangedEventArgs> progressHandler;
         private readonly HashSet<string> scannedThisSession = new HashSet<string>();
+        private readonly HashSet<string> collectedThisSession = new HashSet<string>();
 
         public string CurrentUserId { get; private set; }
         public bool IsBound => userRef != null;
@@ -63,6 +64,7 @@ namespace Evergreen.DDA
             CurrentUserId = null;
             Latest = null;
             scannedThisSession.Clear();
+            collectedThisSession.Clear();
         }
 
         public void EnsureProfile(string email)
@@ -108,7 +110,7 @@ namespace Evergreen.DDA
                 profileRef.SetRawJsonValueAsync(JsonUtility.ToJson(profile))
                     .ContinueWithOnMainThread(WriteGuard("profile"));
 
-                PlayerProgress start = new PlayerProgress(0, 0, 0, false, now);
+                PlayerProgress start = new PlayerProgress(0, 0, false, now);
                 userRef.Child("progress").SetRawJsonValueAsync(JsonUtility.ToJson(start))
                     .ContinueWithOnMainThread(WriteGuard("progress"));
 
@@ -157,29 +159,70 @@ namespace Evergreen.DDA
                 }
                 else
                 {
-                    SaveProgress(new PlayerProgress(0, 0, 0, false, DdaTime.NowUnix()));
+                    SaveProgress(new PlayerProgress(0, 0, false, DdaTime.NowUnix()));
                 }
             });
         }
 
-        public void AddScore(int amount)
+        /// <summary>
+        /// Records a plant from the plant log (pothos / xanadu). The per-plant
+        /// flag is written once; collectedCount is the number the HUD and
+        /// dashboard show.
+        /// </summary>
+        public void MarkPlantCollected(string plantId)
         {
-            if (!IsBound)
-            {
-                ReportError("Cannot save score: not signed in.");
-                return;
-            }
+            if (!IsBound || string.IsNullOrEmpty(plantId)) return;
+
+            bool isNew = collectedThisSession.Add(plantId);
+
+            userRef.Child("collected").Child(plantId).SetValueAsync(true)
+                .ContinueWithOnMainThread(WriteGuard("collected/" + plantId));
+
+            if (!isNew) return;
 
             PlayerProgress progress = Latest != null
                 ? Latest
-                : new PlayerProgress(0, 0, 0, false, DdaTime.NowUnix());
+                : new PlayerProgress(0, 0, false, DdaTime.NowUnix());
 
-            progress.score += amount;
+            progress.collectedCount += 1;
+            progress.completed = progress.collectedCount >= GardenGoal.TotalPlants;
             progress.updatedAt = DdaTime.NowUnix();
             Latest = progress;
 
             ProgressChanged?.Invoke(progress);
             SaveProgress(progress);
+        }
+
+        /// <summary>
+        /// Reads which plants were already collected, so the plant log and HUD
+        /// agree after signing out and back in.
+        /// </summary>
+        public void ReadCollected(Action<HashSet<string>> callback)
+        {
+            if (!IsBound)
+            {
+                callback?.Invoke(new HashSet<string>());
+                return;
+            }
+
+            userRef.Child("collected").GetValueAsync().ContinueWithOnMainThread(task =>
+            {
+                HashSet<string> collected = new HashSet<string>();
+
+                if (!task.IsFaulted && task.Result.Exists)
+                {
+                    foreach (DataSnapshot child in task.Result.Children)
+                    {
+                        if (child.Value is bool value && value)
+                        {
+                            collected.Add(child.Key);
+                            collectedThisSession.Add(child.Key);
+                        }
+                    }
+                }
+
+                callback?.Invoke(collected);
+            });
         }
 
         public void MarkScanned(string targetId)
@@ -195,7 +238,7 @@ namespace Evergreen.DDA
 
             PlayerProgress progress = Latest != null
                 ? Latest
-                : new PlayerProgress(0, 0, 0, false, DdaTime.NowUnix());
+                : new PlayerProgress(0, 0, false, DdaTime.NowUnix());
 
             progress.scannedCount += 1;
             progress.updatedAt = DdaTime.NowUnix();
@@ -211,7 +254,7 @@ namespace Evergreen.DDA
 
             PlayerProgress progress = Latest != null
                 ? Latest
-                : new PlayerProgress(0, 0, 0, false, DdaTime.NowUnix());
+                : new PlayerProgress(0, 0, false, DdaTime.NowUnix());
 
             progress.completed = true;
             progress.updatedAt = DdaTime.NowUnix();

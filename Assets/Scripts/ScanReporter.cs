@@ -54,6 +54,5 @@ public class ScanReporter : MonoBehaviour
 
         Debug.Log("[DDA] Scan reported: " + targetName);
         db.MarkScanned(targetName);
-        db.AddScore(GreenhouseContent.Reward);
     }
 }
