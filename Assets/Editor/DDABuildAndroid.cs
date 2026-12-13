@@ -14,6 +14,7 @@ namespace Evergreen.DDA.EditorTools
     /// </summary>
     public static class DDABuildAndroid
     {
+        private const string LoginScenePath = "Assets/Scenes/Login.unity";
         private const string ScenePath = "Assets/Scenes/ITDxDDA.unity";
         private const string OutputPath = "Submission/DDA_Asg1_Evergreen.apk";
 
@@ -29,7 +30,7 @@ namespace Evergreen.DDA.EditorTools
 
             BuildPlayerOptions options = new BuildPlayerOptions
             {
-                scenes = new[] { ScenePath },
+                scenes = new[] { LoginScenePath, ScenePath },
                 locationPathName = fullPath,
                 target = BuildTarget.Android,
                 options = BuildOptions.None

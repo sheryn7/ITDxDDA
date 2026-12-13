@@ -1,8 +1,8 @@
 # Evergreen — ITDxDDA Assignment 1 (DDA)
 
-**Module:** [Module code] — Immersive Media / ITD
-**Class:** [Class]
-**Team:** [Your name] ([Admin/email]) · [Partner name]
+**Module:** ITD — Immersive Media
+**Class:** Diploma in Immersive Media, Year 2 (2026/27), Semester 2.2
+**Team:** Kamun (Kamun4277@gmail.com) · Sheryn Batrisyia
 **Submission date:** 13 December 2026
 
 ---
@@ -16,8 +16,8 @@ greenhouse content, and see changes appear in the running app in real time.
 
 This document covers the **DDA (data-driven application)** side of the assignment:
 Firebase Authentication, Realtime Database, the web administration frontend, and the
-integration between Unity and Firebase. The AR scene, 3D models and final APK were
-produced by [Partner name].
+integration between Unity and Firebase. The AR scene and 3D models were produced by
+Sheryn Batrisyia; the final APK was built from the combined project by Kamun.
 
 | Item | Value |
 |---|---|
@@ -34,7 +34,7 @@ produced by [Partner name].
 ## 2. Platforms and requirements
 
 **Unity / mobile**
-- Android phone with ARCore support (tested on **[phone model]**)
+- Android phone with ARCore support (tested on **Xiaomi Redmi 15C**)
 - Android 8.0 or newer
 - Internet connection for sign-in and first data load
 - Unity 6.0.3 with AR Foundation, Firebase Unity SDK 14.0.0
@@ -50,11 +50,17 @@ produced by [Partner name].
 
 ### 3.1 Unity project
 1. Open the project folder in Unity 6.0.3.
-2. Open `Assets/Scenes/ITDxDDA.unity`.
-3. If the login UI is missing, run `DDA > Setup Login UI` from the menu bar. It builds
-   the Canvas, the login card and the HUD, and wires every reference automatically.
+2. Open `Assets/Scenes/Login.unity` — it is scene 0 in Build Settings and uses the team's
+   own Log In / Register screen.
+3. If the Firebase objects are missing, run `DDA > Fix Login Scene` from the menu bar. It
+   adds the manager object and the controller script and wires every reference, without
+   changing the screen's layout or styling.
 4. Press Play, or build to an ARCore Android device.
-5. Sign in with an existing account or tap **CREATE ACCOUNT**.
+5. Sign in with an existing account or tap **Register** to create one. The app then loads
+   `Assets/Scenes/ITDxDDA.unity` (scene 1) with the HUD already signed in.
+
+> The AR scene keeps a compact fallback login card on its `DDA Canvas`, used only if a
+> player signs out from the HUD.
 
 > **Demonstration account:** `123@gmail.com` / `[demo password — fill this in on the PDF only, not in the repo]`
 > This account is also the administrator (`admins/<uid> = true`).
@@ -99,7 +105,7 @@ in, but sees *"This account is not an admin."* and is signed out.
 
 | Where | Content | Source |
 |---|---|---|
-| Login card | Title, subtitle, email, password, sign-in / create-account / forgot-password, live status message | Local UI + Firebase Auth |
+| Login screen | Team's own Log In / Register design: email, password, confirm password, error line, page switch | `Assets/Scenes/Login.unity` + Firebase Auth |
 | HUD | Signed-in email, score, number of scans | `users/{uid}/progress` (live) |
 | Content card | Greenhouse title, description, reward per scan | `content/greenhouse` (live) |
 | Web — players table | Email, score, scans, completed, last login | `users` (live listener) |
@@ -250,23 +256,28 @@ Additional behaviour:
 
 ## 8. Wireframes and game flow
 
-### 8.1 App — login
+### 8.1 App — login (`Login.unity`)
 
 ```
 +--------------------------------------+
-|              EVERGREEN               |
-|   Sign in to save your progress      |
+|               Log In                 |
 |                                      |
-|   [ Email address                  ] |
-|   [ Password (6+ characters)       ] |
+|   Email Address  [                ]  |
+|   Password       [                ]  |
 |                                      |
-|   [            SIGN IN             ] |
-|   [         CREATE ACCOUNT         ] |
+|   [             Log In            ]  |
 |                                      |
-|          Forgot password?            |
-|   Connected. Sign in to save...      |
+|   New gardener?  Register            |
+|   error message appears here         |
 +--------------------------------------+
+
+Register page: Email Address, Password,
+Confirm Password, [ Register ],
+"Already a gardener? Log In"
 ```
+
+Signing in or registering loads `ITDxDDA.unity`; the Firebase session carries over, so
+the HUD appears already signed in.
 
 ### 8.2 App — HUD after sign-in
 
@@ -289,16 +300,19 @@ Additional behaviour:
 ```
 Launch
   │
-  ├─ Firebase initialises ──failed──► readable error + retry
+  ▼
+Login scene (Firebase initialises here)
   │
-  ├─ Existing session? ──yes──► HUD
-  │                    └─no───► login card
+  ├─ Firebase failed ──► readable error + retry
+  │
+  ├─ Existing session? ──yes──► AR scene (HUD)
+  │                    └─no───► Log In / Register pages
   │
   ▼
 Sign in / create account
   │
   ▼
-HUD + live score + greenhouse content card
+AR scene — HUD + live score + greenhouse content card
   │
   ▼
 Point camera at image target
@@ -352,7 +366,7 @@ The detailed checklist is in `DDA_Asg1_FeatureChecklist.pdf`.
 
 | DDA feature | Marks | Done |
 |---|---|---|
-| Deployed to a mobile device | 2 | Yes — Firebase build installed and scan verified on device; final APK by [Partner name] |
+| Deployed to a mobile device | 2 | Yes — Firebase build installed and scan verified on device; final APK built from the combined project |
 | Realtime Database rules and indexes | 3 | Yes — rules above published; 401/200 verified |
 | Handling of user authentication issues | 5 | Yes — mapped errors, reset, session, admin gate |
 | Sensible deployed web frontend | 3 | Yes — https://ka-mun.github.io/evergreen-dda-web/ |
@@ -379,11 +393,13 @@ The detailed checklist is in `DDA_Asg1_FeatureChecklist.pdf`.
 - The leaderboard shows the top 10 only.
 - If a player's `profile/displayName` is missing, the leaderboard falls back to the
   email prefix, then the uid.
-- Mobile deployment requires a device with ARCore; the emulator is not supported.
-- [Partner: note any AR-side limitations — image target size, lighting, occlusion,
-  model performance on low-end devices.]
-- [Partner: note the legacy Input usage in `RotateGreenhouse.cs` if it is still present;
-  the project uses the Input System package.]
+- Mobile deployment requires Google Play Services for AR (ARCore); the emulator is not
+  supported.
+- Image tracking needs a well-lit, flat print of the target. Glossy, curved or dimly lit
+  surfaces slow detection. The greenhouse is a single 9.7 MB glTF model, which runs
+  smoothly on the test phone but is heavier than ideal for very low-end devices.
+- The plant placement and watering-can drag scripts use the legacy Input API; Unity 6
+  shows a deprecation warning at build time, but the gestures work on device.
 
 ---
 
@@ -392,11 +408,11 @@ The detailed checklist is in `DDA_Asg1_FeatureChecklist.pdf`.
 ### AI assistance
 
 Parts of the C# Firebase scripts (`FirebaseAuthManager`, `FirebaseDatabaseManager`,
-`LoginUIController`, `GreenhouseContent`), the editor setup tool (`DDALoginUISetup`) and
-the web dashboard (`Web/public/app.js`, `index.html`, `styles.css`) were drafted with
-the assistance of an AI coding assistant (OpenCode, Big Pickle model, December 2026).
-All generated code was reviewed, tested on-device and modified by the author before
-submission.
+`LoginUIController`, `LoginSceneController`, `GreenhouseContent`), the editor setup tools
+(`DDALoginUISetup`, `DDALoginSceneSetup`) and the web dashboard
+(`Web/public/app.js`, `index.html`, `styles.css`) were drafted with the assistance of an
+AI coding assistant (OpenCode, Big Pickle model, December 2026). All generated code was
+reviewed, tested on-device and modified by the author before submission.
 
 ### Libraries and external assets
 
@@ -406,14 +422,17 @@ submission.
 - Unity AR Foundation / XR Interaction Toolkit — Unity Technologies
 - Google Fonts: Bowlby One, Inter, Reddit Mono — SIL Open Font License
 - MDN Web Docs (HTML/CSS/JS reference) — https://developer.mozilla.org
-- [3D model / texture attribution: state where `source/GreenHouseWithPlants.obj` and
-  `textures/*` came from — e.g. created by the team, or asset name + author + link]
+- Greenhouse 3D model and textures: "Greenhouse" by Ally Furnish —
+  https://sketchfab.com/3d-models/greenhouse-bf455e7e9c434bd0abc2351fb3d24975 —
+  licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).
+  Full credit text kept in `Assets/Models/greenhouse/license.txt`.
 
 ### Original work
 
 - All application code, scene composition, UI layout and dashboard design were produced
   by the team, except the libraries and assets listed above.
-- The greenhouse 3D model, textures and AR scene were produced by [Partner name].
+- The AR scene was produced by Sheryn Batrisyia. The greenhouse model and textures are
+  "Greenhouse" by Ally Furnish, used under CC-BY-4.0 as credited above.
 - Sample player data in the database export was created for demonstration.
 
 ---

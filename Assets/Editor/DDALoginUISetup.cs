@@ -201,7 +201,7 @@ public static class DDALoginUISetup
         statusText = NewText("Status Text", card, string.Empty, 26f, MutedColor, TextAlignmentOptions.Center);
         LayoutElement statusLayout = statusText.gameObject.AddComponent<LayoutElement>();
         statusLayout.minHeight = 86f;
-        statusText.enableWordWrapping = true;
+        statusText.textWrappingMode = TextWrappingModes.Normal;
 
         TextMeshProUGUI footer = NewText("Footer", card,
             "DDA \u00B7 Firebase Authentication + Realtime Database", 20f, MutedColor, TextAlignmentOptions.Center);
