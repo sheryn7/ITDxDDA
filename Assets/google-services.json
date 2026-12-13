@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "751892005824",
+    "firebase_url": "https://dda-asg1-evergreen-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "dda-asg1-evergreen",
+    "storage_bucket": "dda-asg1-evergreen.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:751892005824:android:62899da3c2a27ab67e7e25",
+        "android_client_info": {
+          "package_name": "com.unity.template.ar_mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC3hu7U2UF1RRRlRs546mdpwhayohPegTM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

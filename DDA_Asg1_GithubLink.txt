@@ -1,0 +1,17 @@
+﻿Unity + Firebase project repository:
+https://github.com/sheryn7/ITDxDDA
+
+Combined project branch (AR gameplay + Firebase + web dashboard):
+https://github.com/sheryn7/ITDxDDA/tree/integration-test
+
+Web frontend source:
+https://github.com/sheryn7/ITDxDDA/tree/integration-test/Web
+
+Deployed web dashboard:
+https://ka-mun.github.io/evergreen-dda-web/
+
+Web frontend deployment repository:
+https://github.com/ka-mun/evergreen-dda-web
+
+Firebase project:
+dda-asg1-evergreen
