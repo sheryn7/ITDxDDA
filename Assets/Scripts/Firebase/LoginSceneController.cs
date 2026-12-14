@@ -4,6 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityEngine.XR.Management;
 
 namespace Evergreen.DDA
 {
@@ -203,7 +204,23 @@ namespace Evergreen.DDA
                 yield break;
             }
 
-            SceneManager.LoadScene(gameplayScene);
+            #if UNITY_EDITOR
+            var xrManager = XRGeneralSettings.Instance.Manager;
+
+            if (xrManager != null)
+            {
+                xrManager.StopSubsystems();
+                xrManager.DeinitializeLoader();
+
+                yield return null;
+                yield return xrManager.InitializeLoader();
+
+                if (xrManager.activeLoader != null)
+                    xrManager.StartSubsystems();
+            }
+        #endif
+
+        SceneManager.LoadScene(gameplayScene);
         }
 
         private void OnSignedOut()

@@ -19,6 +19,9 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.database();
 
+// The game has exactly two plants (Pothos and Xanadu), so progress is out of 2.
+const TOTAL_PLANTS = 2;
+
 /* ---------- page elements ---------- */
 const loginScreen = document.getElementById("login-screen");
 const dashboardScreen = document.getElementById("dashboard-screen");
@@ -33,7 +36,12 @@ const connStatus = document.getElementById("conn-status");
 const usersBody = document.getElementById("users-body");
 const usersEmpty = document.getElementById("users-empty");
 const usersTable = document.getElementById("users-table");
-const topList = document.getElementById("top-list");
+// Elements for the overview card
+const statPlayers = document.getElementById("stat-players");
+const statDiscovered = document.getElementById("stat-discovered");
+const statCompleted = document.getElementById("stat-completed");
+const overallText = document.getElementById("overall-text");
+const overallFill = document.getElementById("overall-fill");
 const contentTitle = document.getElementById("content-title");
 const contentDescription = document.getElementById("content-description");
 const saveContentBtn = document.getElementById("save-content-btn");
@@ -41,7 +49,6 @@ const contentMsg = document.getElementById("content-msg");
 
 /* ---------- live database listeners (cleared on sign-out) ---------- */
 let usersRef = null;
-let leaderboardRef = null;
 let connectionRef = null;
 let isOnline = false;
 let saving = false;
@@ -92,7 +99,7 @@ function formatDate(unixSeconds) {
   return new Date(Number(unixSeconds) * 1000).toLocaleString();
 }
 
-// Leaderboard name: display name, else the part before "@", else the uid.
+// Player name: display name, else the part before "@", else the uid.
 function usernameOf(user, uid) {
   const profile = user.profile || {};
   if (profile.displayName && String(profile.displayName).trim()) {
@@ -102,8 +109,32 @@ function usernameOf(user, uid) {
   return uid;
 }
 
+// Capped at TOTAL_PLANTS so a player can never show more than 2/2.
 function plantsOf(user) {
-  return (user.progress && user.progress.collectedCount) || 0;
+  const count = (user.progress && user.progress.collectedCount) || 0;
+  return Math.min(Number(count) || 0, TOTAL_PLANTS);
+}
+
+// True when the player has scanned the greenhouse marker (scanned/greenHouse in the database).
+function foundGreenhouse(user) {
+  return !!(user.scanned && user.scanned.greenHouse);
+}
+
+// Names of the plants the player has cared for, read from the "collected" node.
+// Keys such as "pothos" or "xanadu" are shown as "Pothos", "Xanadu".
+function plantNames(user) {
+  const collected = user.collected || {};
+  return Object.keys(collected)
+    .filter((key) => collected[key] !== false)
+    .map((key) => {
+      const words = key.replace(/[_-]+/g, " ").trim();
+      return words.charAt(0).toUpperCase() + words.slice(1);
+    });
+}
+
+// True when the player has cared for both plants.
+function caredForBoth(user) {
+  return plantsOf(user) >= TOTAL_PLANTS || !!(user.progress && user.progress.completed);
 }
 
 /* ---------- sign in / sign out ---------- */
@@ -145,7 +176,6 @@ auth.onAuthStateChanged(async (user) => {
     adminEmail.textContent = "Signed in as " + user.email;
     showDashboard();
     startUsersListener();
-    startLeaderboard();
     startConnectionWatcher();
     loadContent();
   } catch (err) {
@@ -154,98 +184,114 @@ auth.onAuthStateChanged(async (user) => {
   }
 });
 
-/* ---------- players table (every user) ---------- */
+/* ---------- players table and overview (every user) ---------- */
 
 function startUsersListener() {
-  usersRef = db.ref("users");
+  // The listener uses the indexed query (progress/collectedCount is indexed in the
+  // Realtime Database rules), so the table is sorted by the database itself and
+  // Firebase does not warn about a missing index.
+  usersRef = db.ref("users").orderByChild("progress/collectedCount");
 
   usersRef.on("value", (snapshot) => {
-    const users = Object.entries(snapshot.val() || {}).map(([uid, data]) => ({ uid, ...data }));
-    users.sort((a, b) => plantsOf(b) - plantsOf(a));
+    const users = [];
+    // forEach walks players from lowest to highest plants cared for.
+    snapshot.forEach((child) => {
+      users.push({ uid: child.key, ...(child.val() || {}) });
+    });
+    users.reverse();  // highest first
+    renderOverview(users); // NEW
     renderUsers(users);
-  }, (err) => showMsg(loginMsg, errorText(err), true));
+  }, (err) => {
+    // Show the problem on the dashboard
+    usersEmpty.hidden = false;
+    usersEmpty.textContent = errorText(err);
+  });
+}
+
+// Fills the "Players at a glance" card from the same snapshot as the table.
+function renderOverview(users) {
+  const totalPlayers = users.length;
+  const discovered = users.filter(foundGreenhouse).length;
+  const completed = users.filter(caredForBoth).length;
+  const caredFor = users.reduce((sum, user) => sum + plantsOf(user), 0);
+  const possible = totalPlayers * TOTAL_PLANTS;
+
+  statPlayers.textContent = totalPlayers;
+  statDiscovered.textContent = discovered;
+  statCompleted.textContent = completed;
+  overallText.textContent = caredFor + " of " + possible;
+  overallFill.style.width = (possible ? Math.round((caredFor / possible) * 100) : 0) + "%";
+}
+
+// A progress bar cell that looks like the Plant Log bar in the app.
+function progressCell(user) {
+  const count = plantsOf(user);
+  const wrap = document.createElement("div");
+  wrap.className = "progress-cell";
+
+  const bar = document.createElement("div");
+  bar.className = "bar";
+  const fill = document.createElement("div");
+  fill.className = "bar-fill";
+  fill.style.width = Math.round((count / TOTAL_PLANTS) * 100) + "%";
+  bar.appendChild(fill);
+
+  const text = document.createElement("span");
+  text.className = "progress-text";
+  text.textContent = count + "/" + TOTAL_PLANTS;
+
+  wrap.append(bar, text);
+  return wrap;
 }
 
 function renderUsers(users) {
   usersBody.innerHTML = "";
+  usersEmpty.textContent = "No players yet.";  // resets any earlier error text
   usersEmpty.hidden = users.length !== 0;
   usersTable.hidden = users.length === 0;
 
   users.forEach((user) => {
     const profile = user.profile || {};
-    const progress = user.progress || {};
     const row = document.createElement("tr");
 
+    // Columns now follow the game (see index.html).
+    // Each cell is [label for the mobile layout, content].
+    const names = plantNames(user);
     const cells = [
-      ["Email", profile.email || "—"],
-      ["Plants", progress.collectedCount ?? 0],
-      ["Scanned", progress.scannedCount ?? 0],
-      ["Completed", progress.completed ? "Yes" : "No"],
+      ["Player", usernameOf(user, user.uid) + (profile.email ? "\n" + profile.email : "")],
+      ["Greenhouse", foundGreenhouse(user) ? "Found" : "Not yet"],
+      ["Progress", progressCell(user)],
+      ["Plants", names.length ? names.join(", ") : "—"],
       ["Last login", formatDate(profile.lastLogin)]
     ];
 
     cells.forEach(([label, value]) => {
       const cell = document.createElement("td");
-      cell.textContent = String(value);
       cell.dataset.label = label; // shown in the stacked mobile layout
+
+      if (value instanceof Node) {
+        cell.appendChild(value);
+      } else if (label === "Player") {
+        // Name on top, email underneath in a quieter style
+        const [name, email] = String(value).split("\n");
+        const nameEl = document.createElement("span");
+        nameEl.className = "player-name";
+        nameEl.textContent = name;
+        cell.appendChild(nameEl);
+        if (email) {
+          const emailEl = document.createElement("span");
+          emailEl.className = "player-email";
+          emailEl.textContent = email;
+          cell.appendChild(emailEl);
+        }
+      } else {
+        cell.textContent = String(value);
+      }
+
       row.appendChild(cell);
     });
 
     usersBody.appendChild(row);
-  });
-}
-
-/* ---------- leaderboard (top 10) ---------- */
-
-function startLeaderboard() {
-  // progress/collectedCount is indexed in the Realtime Database rules, so this
-  // ordered query stays fast and Firebase does not warn about a missing index.
-  leaderboardRef = db.ref("users").orderByChild("progress/collectedCount").limitToLast(10);
-
-  leaderboardRef.on("value", (snapshot) => {
-    const rows = [];
-    snapshot.forEach((child) => {
-      const user = child.val() || {};
-      rows.push({ name: usernameOf(user, child.key), plants: plantsOf(user) });
-    });
-    rows.sort((a, b) => b.plants - a.plants);
-    renderLeaderboard(rows);
-  }, (err) => console.error("[leaderboard] read failed:", errorText(err)));
-}
-
-function renderLeaderboard(rows) {
-  topList.innerHTML = "";
-
-  if (rows.length === 0) {
-    const empty = document.createElement("li");
-    empty.className = "lb-empty";
-    empty.textContent = "No players yet.";
-    topList.appendChild(empty);
-    return;
-  }
-
-  rows.forEach((row, index) => {
-    const rank = index + 1;
-
-    const item = document.createElement("li");
-    item.className = "lb-row";
-    item.dataset.rank = rank; // styles the top three
-
-    const rankBadge = document.createElement("span");
-    rankBadge.className = "lb-rank";
-    rankBadge.textContent = rank;
-
-    const name = document.createElement("span");
-    name.className = "lb-name";
-    name.textContent = row.name;
-    name.title = row.name;
-
-    const points = document.createElement("span");
-    points.className = "lb-points";
-    points.textContent = row.plants.toLocaleString() + " plants";
-
-    item.append(rankBadge, name, points);
-    topList.appendChild(item);
   });
 }
 
@@ -264,14 +310,13 @@ function startConnectionWatcher() {
 
 function stopListeners() {
   if (usersRef) usersRef.off();
-  if (leaderboardRef) leaderboardRef.off();
   if (connectionRef) connectionRef.off();
-  usersRef = leaderboardRef = connectionRef = null;
+  usersRef = connectionRef = null;
   isOnline = false;
   saving = false;
   saveContentBtn.disabled = false;
   usersBody.innerHTML = "";
-  topList.innerHTML = "";
+  renderOverview([]);  // clears the overview numbers on sign-out
 }
 
 /* ---------- content editor (content/greenhouse) ---------- */
@@ -309,7 +354,8 @@ saveContentBtn.addEventListener("click", async () => {
       reward: null, // removes the obsolete score-reward field on the next save
       updatedAt: Date.now()
     });
-    showMsg(contentMsg, "Saved.", false);
+    // Confirm the save to the admin
+    showMsg(contentMsg, "Saved. The app picks this up straight away.", false);
   } catch (err) {
     showMsg(contentMsg, errorText(err), true);
   } finally {
