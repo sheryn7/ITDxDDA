@@ -24,7 +24,7 @@ Sheryn Batrisyia; the final APK was built from the combined project by Kamun.
 |---|---|
 | Firebase project | `dda-asg1-evergreen` |
 | Realtime Database | `https://dda-asg1-evergreen-default-rtdb.asia-southeast1.firebasedatabase.app` |
-| Unity version | 6.0.3 (6000.3.13f1) |
+| Unity version | 6.3 LTS (6000.3.13f1) |
 | Firebase Unity SDK | 14.0.0 |
 | Firebase JS SDK | 11.6.1 (compat, CDN) |
 | Web frontend | https://ka-mun.github.io/evergreen-dda-web/ |
@@ -35,10 +35,12 @@ Sheryn Batrisyia; the final APK was built from the combined project by Kamun.
 ## 2. Platforms and requirements
 
 **Unity / mobile**
-- Android phone with ARCore support (tested on **Xiaomi Redmi 15C**)
-- Android 8.0 or newer
+- Android phone with ARCore support (the delivered APK was installed and run on a
+  **Xiaomi Redmi 15C**; that model is not ARCore-certified, so AR gameplay itself was
+  tested in the Unity Editor with XR Simulation)
+- Android 14 (API 34) or newer
 - Internet connection for sign-in and first data load
-- Unity 6.0.3 with AR Foundation, Firebase Unity SDK 14.0.0
+- Unity 6.3 LTS with AR Foundation, Firebase Unity SDK 14.0.0
 
 **Web dashboard**
 - Any modern browser (Chrome, Edge, Firefox, Safari)
@@ -50,7 +52,7 @@ Sheryn Batrisyia; the final APK was built from the combined project by Kamun.
 ## 3. How to run
 
 ### 3.1 Unity project
-1. Open the project folder in Unity 6.0.3.
+1. Open the project folder in Unity 6.3 LTS (6000.3.13f1).
 2. Open `Assets/Scenes/Login.unity` — it is scene 0 in Build Settings and uses the team's
    own Log In / Register screen.
 3. If the Firebase objects are missing, run `DDA > Fix Login Scene` from the menu bar. It
@@ -376,7 +378,7 @@ The detailed checklist is in `DDA_Asg1_FeatureChecklist.pdf`.
 
 | DDA feature | Marks | Done |
 |---|---|---|
-| Deployed to a mobile device | 2 | Yes — Firebase build installed and scan verified on device; final APK built from the combined project |
+| Deployed to a mobile device | 2 | Yes — Firebase-enabled ARM64 APK installed and launched on a Xiaomi Redmi 15C; login, Firebase session, header counter and sign-out verified on the device |
 | Realtime Database rules and indexes | 3 | Yes — rules above published; 401/200 verified |
 | Handling of user authentication issues | 5 | Yes — mapped errors, reset, session, admin gate |
 | Sensible deployed web frontend | 3 | Yes — https://ka-mun.github.io/evergreen-dda-web/ |
@@ -408,8 +410,9 @@ The detailed checklist is in `DDA_Asg1_FeatureChecklist.pdf`.
 - Mobile deployment requires Google Play Services for AR (ARCore); the emulator is not
   supported.
 - Image tracking needs a well-lit, flat print of the target. Glossy, curved or dimly lit
-  surfaces slow detection. The greenhouse is a single 9.7 MB glTF model, which runs
-  smoothly on the test phone but is heavier than ideal for very low-end devices.
+  surfaces slow detection. The greenhouse is a single 9.7 MB glTF model.
+- The Redmi 15C used for device testing is not ARCore-certified, so the AR session cannot
+  start on it; AR interactions were tested in Unity Play mode with XR Simulation.
 - The plant placement and watering-can drag scripts use the legacy Input API; Unity 6
   shows a deprecation warning at build time, but the gestures work on device.
 
