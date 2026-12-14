@@ -1,9 +1,3 @@
-/* ============================================================
-   Evergreen · DDA admin dashboard
-   Plain JavaScript + the Firebase compat SDK loaded in index.html.
-   ============================================================ */
-
-// Firebase console → Project settings → Your apps → Web app.
 const firebaseConfig = {
   apiKey: "AIzaSyBnqSvl1ufcZWLalD8jFmpP0AxtLAve7P4",
   authDomain: "dda-asg1-evergreen.firebaseapp.com",
@@ -19,7 +13,6 @@ firebase.initializeApp(firebaseConfig);
 const auth = firebase.auth();
 const db = firebase.database();
 
-// NEW: the game has exactly two plants (Pothos and Xanadu), so progress is out of 2.
 const TOTAL_PLANTS = 2;
 
 /* ---------- page elements ---------- */
@@ -36,8 +29,6 @@ const connStatus = document.getElementById("conn-status");
 const usersBody = document.getElementById("users-body");
 const usersEmpty = document.getElementById("users-empty");
 const usersTable = document.getElementById("users-table");
-// REMOVED: const topList = document.getElementById("top-list");
-// NEW: elements for the overview card
 const statPlayers = document.getElementById("stat-players");
 const statDiscovered = document.getElementById("stat-discovered");
 const statCompleted = document.getElementById("stat-completed");
@@ -50,7 +41,6 @@ const contentMsg = document.getElementById("content-msg");
 
 /* ---------- live database listeners (cleared on sign-out) ---------- */
 let usersRef = null;
-// REMOVED: let leaderboardRef = null;  (one indexed listener now feeds the whole dashboard)
 let connectionRef = null;
 let isOnline = false;
 let saving = false;
@@ -101,7 +91,6 @@ function formatDate(unixSeconds) {
   return new Date(Number(unixSeconds) * 1000).toLocaleString();
 }
 
-// CHANGED: comment updated. Player name: display name, else the part before "@", else the uid.
 function usernameOf(user, uid) {
   const profile = user.profile || {};
   if (profile.displayName && String(profile.displayName).trim()) {
@@ -111,19 +100,15 @@ function usernameOf(user, uid) {
   return uid;
 }
 
-// CHANGED: capped at TOTAL_PLANTS so a player can never show more than 2/2.
 function plantsOf(user) {
   const count = (user.progress && user.progress.collectedCount) || 0;
   return Math.min(Number(count) || 0, TOTAL_PLANTS);
 }
 
-// NEW: true when the player has scanned the greenhouse marker (scanned/greenHouse in the database).
 function foundGreenhouse(user) {
   return !!(user.scanned && user.scanned.greenHouse);
 }
 
-// NEW: names of the plants the player has cared for, read from the "collected" node.
-// Keys such as "pothos" or "xanadu" are shown as "Pothos", "Xanadu".
 function plantNames(user) {
   const collected = user.collected || {};
   return Object.keys(collected)
@@ -134,7 +119,6 @@ function plantNames(user) {
     });
 }
 
-// NEW: true when the player has cared for both plants.
 function caredForBoth(user) {
   return plantsOf(user) >= TOTAL_PLANTS || !!(user.progress && user.progress.completed);
 }
@@ -167,7 +151,6 @@ auth.onAuthStateChanged(async (user) => {
   }
 
   try {
-    // Only uids listed under /admins may use the dashboard (enforced by the rules).
     const isAdmin = (await db.ref("admins/" + user.uid).once("value")).exists();
     if (!isAdmin) {
       await auth.signOut();
@@ -178,7 +161,6 @@ auth.onAuthStateChanged(async (user) => {
     adminEmail.textContent = "Signed in as " + user.email;
     showDashboard();
     startUsersListener();
-    // REMOVED: startLeaderboard();
     startConnectionWatcher();
     loadContent();
   } catch (err) {
@@ -190,8 +172,7 @@ auth.onAuthStateChanged(async (user) => {
 /* ---------- players table and overview (every user) ---------- */
 
 function startUsersListener() {
-  // CHANGED: the listener now uses the indexed query (progress/collectedCount is indexed in the
-  // Realtime Database rules), so the table is sorted by the database itself and
+  // Realtime Database rules, so the table is sorted by the database itself and
   // Firebase does not warn about a missing index. Before, this read all of "users" unsorted.
   usersRef = db.ref("users").orderByChild("progress/collectedCount");
 
@@ -201,17 +182,15 @@ function startUsersListener() {
     snapshot.forEach((child) => {
       users.push({ uid: child.key, ...(child.val() || {}) });
     });
-    users.reverse(); // CHANGED: highest first, like the old leaderboard order
-    renderOverview(users); // NEW
+    users.reverse(); 
+    renderOverview(users); 
     renderUsers(users);
   }, (err) => {
-    // CHANGED: show the problem on the dashboard instead of the hidden login message
     usersEmpty.hidden = false;
     usersEmpty.textContent = errorText(err);
   });
 }
 
-// NEW: fills the "Players at a glance" card from the same snapshot as the table.
 function renderOverview(users) {
   const totalPlayers = users.length;
   const discovered = users.filter(foundGreenhouse).length;
@@ -226,7 +205,6 @@ function renderOverview(users) {
   overallFill.style.width = (possible ? Math.round((caredFor / possible) * 100) : 0) + "%";
 }
 
-// NEW: a progress bar cell that looks like the Plant Log bar in the app.
 function progressCell(user) {
   const count = plantsOf(user);
   const wrap = document.createElement("div");
@@ -257,7 +235,7 @@ function renderUsers(users) {
     const profile = user.profile || {};
     const row = document.createElement("tr");
 
-    // CHANGED: columns now follow the game (see index.html).
+    // Columns now follow the game (see index.html).
     // Each cell is [label for the mobile layout, content].
     const names = plantNames(user);
     const cells = [
@@ -298,9 +276,6 @@ function renderUsers(users) {
   });
 }
 
-/* REMOVED: the whole leaderboard section (startLeaderboard and renderLeaderboard).
-   The game has no leaderboard. The indexed query above now powers the sorted table. */
-
 /* ---------- connection state (graceful fallback when the link drops) ---------- */
 
 function startConnectionWatcher() {
@@ -316,14 +291,12 @@ function startConnectionWatcher() {
 
 function stopListeners() {
   if (usersRef) usersRef.off();
-  // REMOVED: if (leaderboardRef) leaderboardRef.off();
   if (connectionRef) connectionRef.off();
   usersRef = connectionRef = null; // CHANGED: leaderboardRef removed
   isOnline = false;
   saving = false;
   saveContentBtn.disabled = false;
   usersBody.innerHTML = "";
-  // REMOVED: topList.innerHTML = "";
   renderOverview([]); // NEW: clears the overview numbers on sign-out
 }
 
@@ -362,7 +335,6 @@ saveContentBtn.addEventListener("click", async () => {
       reward: null, // removes the obsolete score-reward field on the next save
       updatedAt: Date.now()
     });
-    // CHANGED: clearer confirmation (was "Saved.")
     showMsg(contentMsg, "Saved. The app picks this up straight away.", false);
   } catch (err) {
     showMsg(contentMsg, errorText(err), true);

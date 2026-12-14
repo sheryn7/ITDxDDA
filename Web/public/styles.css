@@ -131,13 +131,6 @@ button:active:not(:disabled) { filter: brightness(0.95); }
 button:disabled { opacity: 0.55; cursor: default; }
 button:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
-/* The Save button is cream, like the app's Plant Log button */
-#save-content-btn {
-  background: var(--cream);
-  color: var(--forest-deep);
-  border-color: transparent;
-}
-
 /* Red Sign out button, like the app's */
 button.danger {
   width: auto;
@@ -257,6 +250,42 @@ button.danger {
   background: var(--forest-deep);
   border-radius: 999px;
   transition: width 0.4s ease; /* the bar moves when a mission completes */
+}
+
+/* ---------- sign out button colour ---------- */
+.swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+button.swatch {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(246, 240, 223, 0.45);
+}
+button.swatch.selected { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Preview of the app's green header with the Sign out button in the chosen colour */
+.app-preview {
+  position: relative;
+  margin-top: 18px;
+  padding: 22px 12px 16px;
+  border: 1px solid var(--line-on-green);
+  border-radius: 14px;
+  background: var(--forest);
+  text-align: center;
+}
+.app-preview .wordmark-text { text-align: center; color: var(--cream); }
+.preview-sub { display: block; margin-top: 6px; font-size: 13px; color: var(--cream); }
+.preview-signout {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  background: var(--red);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
 }
 
 /* ---------- table ---------- */

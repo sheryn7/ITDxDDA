@@ -42,9 +42,9 @@ const statDiscovered = document.getElementById("stat-discovered");
 const statCompleted = document.getElementById("stat-completed");
 const overallText = document.getElementById("overall-text");
 const overallFill = document.getElementById("overall-fill");
-const contentTitle = document.getElementById("content-title");
-const contentDescription = document.getElementById("content-description");
-const saveContentBtn = document.getElementById("save-content-btn");
+// Sign out button colour picker
+const previewSignout = document.getElementById("preview-signout");
+const swatchButtons = document.querySelectorAll(".swatch");
 const contentMsg = document.getElementById("content-msg");
 
 /* ---------- live database listeners (cleared on sign-out) ---------- */
@@ -304,7 +304,7 @@ function startConnectionWatcher() {
     isOnline = snapshot.val() === true;
     connStatus.dataset.state = isOnline ? "online" : "offline";
     connStatus.textContent = isOnline ? "Live" : "Reconnecting…";
-    if (!saving) saveContentBtn.disabled = !isOnline;
+    if (!saving) setSwatchesDisabled(!isOnline);
   });
 }
 
@@ -314,24 +314,51 @@ function stopListeners() {
   usersRef = connectionRef = null;
   isOnline = false;
   saving = false;
-  saveContentBtn.disabled = false;
+  setSwatchesDisabled(false);
   usersBody.innerHTML = "";
   renderOverview([]);  // clears the overview numbers on sign-out
 }
 
-/* ---------- content editor (content/greenhouse) ---------- */
+/* ---------- sign out button colour (content/greenhouse/signOutColor) ---------- */
+
+const DEFAULT_SIGN_OUT_COLOR = "#b33a3a"; // the red the button has in the app
+const HEX_COLOR = /^#[0-9a-fA-F]{6}$/;
+
+function setSwatchesDisabled(disabled) {
+  swatchButtons.forEach((button) => { button.disabled = disabled; });
+}
+
+// Dark text on light colours and white text on dark ones, the same rule the app uses.
+function labelColorFor(hex) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  const brightness = 0.299 * r + 0.587 * g + 0.114 * b;
+  return brightness > 153 ? "#2b3527" : "#ffffff";
+}
+
+// Updates the preview and the selected swatch to match the colour.
+function setColor(hex) {
+  const color = hex.toLowerCase();
+  previewSignout.style.background = color;
+  previewSignout.style.color = labelColorFor(color);
+  swatchButtons.forEach((button) => {
+    button.classList.toggle("selected", button.dataset.color === color);
+  });
+}
 
 async function loadContent() {
   try {
     const content = (await db.ref("content/greenhouse").once("value")).val() || {};
-    contentTitle.value = content.title || "";
-    contentDescription.value = content.description || "";
+    const saved = content.signOutColor;
+    setColor(HEX_COLOR.test(saved || "") ? saved : DEFAULT_SIGN_OUT_COLOR);
   } catch (err) {
     showMsg(contentMsg, errorText(err), true);
   }
 }
 
-saveContentBtn.addEventListener("click", async () => {
+// Clicking a swatch sends that colour to the app straight away.
+async function saveColor(button) {
   clearMsg(contentMsg);
 
   if (!isOnline) {
@@ -339,27 +366,26 @@ saveContentBtn.addEventListener("click", async () => {
     return;
   }
 
-  const title = contentTitle.value.trim();
-  if (!title) {
-    showMsg(contentMsg, "Title cannot be empty.", true);
-    return;
-  }
+  const color = button.dataset.color;
 
   saving = true;
-  saveContentBtn.disabled = true;
+  setSwatchesDisabled(true);
   try {
+    // update() only touches these two fields, so the rest of content/greenhouse is kept
     await db.ref("content/greenhouse").update({
-      title,
-      description: contentDescription.value.trim(),
-      reward: null, // removes the obsolete score-reward field on the next save
+      signOutColor: color,
       updatedAt: Date.now()
     });
-    // Confirm the save to the admin
-    showMsg(contentMsg, "Saved. The app picks this up straight away.", false);
+    setColor(color);
+    showMsg(contentMsg, "Saved. The Sign out button in the app is now " + button.dataset.name + ".", false);
   } catch (err) {
     showMsg(contentMsg, errorText(err), true);
   } finally {
     saving = false;
-    saveContentBtn.disabled = !isOnline;
+    setSwatchesDisabled(!isOnline);
   }
+}
+
+swatchButtons.forEach((button) => {
+  button.addEventListener("click", () => saveColor(button));
 });

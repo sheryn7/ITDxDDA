@@ -84,18 +84,27 @@
         </div>
       </article>
 
-      <!-- Content editor: saves to content/greenhouse, which the Unity app listens to -->
+      <!-- Sign out button colour: saves content/greenhouse/signOutColor, which the Unity app listens to -->
       <article class="card">
-        <h2>Greenhouse content</h2>
-        <p class="muted">Changes are sent to the app as soon as you save.</p>
+        <h2>App sign out button</h2>
+        <p class="muted">Choose the colour of the Sign out button in the app. It changes in the app straight away.</p>
 
-        <label for="content-title">Title</label>
-        <input id="content-title" type="text" />
+        <!-- Preview of the app header with the button in the chosen colour -->
+        <div id="app-preview" class="app-preview">
+          <span class="wordmark-text small">Evergreen</span>
+          <span class="preview-sub">2/2 plants discovered</span>
+          <span id="preview-signout" class="preview-signout">Sign out</span>
+        </div>
 
-        <label for="content-description">Description</label>
-        <textarea id="content-description" rows="3"></textarea>
+        <label>Colour</label>
+        <div class="swatches" id="swatches">
+          <button type="button" class="swatch" data-color="#b33a3a" data-name="red" style="background:#b33a3a" aria-label="Red" title="Red"></button>
+          <button type="button" class="swatch" data-color="#f2a516" data-name="gold" style="background:#f2a516" aria-label="Gold" title="Gold"></button>
+          <button type="button" class="swatch" data-color="#f6f0df" data-name="cream" style="background:#f6f0df" aria-label="Cream" title="Cream"></button>
+          <button type="button" class="swatch" data-color="#cde8b5" data-name="leaf green" style="background:#cde8b5" aria-label="Leaf green" title="Leaf green"></button>
+          <button type="button" class="swatch" data-color="#a9d6f0" data-name="sky blue" style="background:#a9d6f0" aria-label="Sky blue" title="Sky blue"></button>
+        </div>
 
-        <button id="save-content-btn" type="button">Save changes</button>
         <p id="content-msg" class="msg"></p>
       </article>
 
