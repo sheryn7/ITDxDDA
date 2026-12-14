@@ -21,7 +21,7 @@ namespace Evergreen.DDA
     [DisallowMultipleComponent]
     public class LoginSceneController : MonoBehaviour
     {
-        private static readonly Color ErrorColor = new Color(1f, 0.42f, 0.42f);
+        private static readonly Color ErrorColor = new Color(1f, 0.79f, 0.75f);
         private static readonly Color InfoColor = new Color(0.62f, 0.70f, 0.78f);
         private static readonly Color SuccessColor = new Color(0.30f, 0.78f, 0.53f);
 

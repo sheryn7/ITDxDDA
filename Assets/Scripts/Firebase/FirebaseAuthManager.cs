@@ -262,51 +262,53 @@ namespace Evergreen.DDA
 
         private static string Describe(Exception exception)
         {
-            FirebaseException firebaseException =
-                exception == null ? null : exception.GetBaseException() as FirebaseException;
+        FirebaseException firebase = exception as FirebaseException;
 
-            if (firebaseException == null)
-                return "Something went wrong. Please try again.";
-
-            string rawMessage = firebaseException.Message ?? string.Empty;
-            if (rawMessage.IndexOf("internal error", StringComparison.OrdinalIgnoreCase) >= 0)
-                return "Couldn't sign in with those details. New here? Tap CREATE ACCOUNT first.";
-
-            switch ((AuthError)firebaseException.ErrorCode)
+        if (firebase == null && exception is AggregateException aggregate)
+        {
+            foreach (Exception inner in aggregate.Flatten().InnerExceptions)
             {
-                case AuthError.EmailAlreadyInUse:
-                    return "That email already has an account. Try signing in instead.";
-                case AuthError.InvalidEmail:
-                    return "That email address doesn't look right.";
-                case AuthError.MissingEmail:
-                    return "Please enter your email.";
-                case AuthError.MissingPassword:
-                    return "Please enter your password.";
-                case AuthError.WeakPassword:
-                    return "Passwords need at least 6 characters.";
-                case AuthError.WrongPassword:
-                    return "Incorrect password. Please try again.";
-                case AuthError.UserNotFound:
-                    return "No account found for that email. Tap CREATE ACCOUNT first.";
-                case AuthError.InvalidCredential:
-                    return "Email or password is incorrect. If you haven't signed up yet, tap CREATE ACCOUNT.";
-                case AuthError.InvalidApiKey:
-                    return "Firebase rejected the API key. Check google-services.json.";
-                case AuthError.AppNotAuthorized:
-                    return "This build isn't authorised in Firebase. Check the package name in Player Settings.";
-                case AuthError.UserDisabled:
-                    return "This account has been disabled.";
-                case AuthError.TooManyRequests:
-                    return "Too many attempts. Wait a minute, then try again.";
-                case AuthError.NetworkRequestFailed:
-                    return "Can't reach Firebase. Check your internet connection.";
-                case AuthError.OperationNotAllowed:
-                    return "Email sign-in is disabled in the Firebase console.";
-                case AuthError.RequiresRecentLogin:
-                    return "Please sign in again to continue.";
-                default:
-                    return "Sign-in failed (code " + firebaseException.ErrorCode + "). Please try again.";
+            firebase = inner as FirebaseException;
+            if (firebase != null) break;
+            }
+        }
+
+        if (firebase == null)
+            return "Something went wrong. Please try again.";
+
+        switch ((AuthError)firebase.ErrorCode)
+        {
+            case AuthError.MissingEmail:
+                return "Please enter your email.";
+
+            case AuthError.MissingPassword:
+                return "Please enter your password.";
+
+            case AuthError.InvalidEmail:
+                return "That email address doesn't look right.";
+
+            case AuthError.WrongPassword:
+            case AuthError.UserNotFound:
+            case AuthError.Failure:
+                return "Email or password is incorrect.";
+
+            case AuthError.EmailAlreadyInUse:
+                return "That email already has an account. Try logging in.";
+
+            case AuthError.WeakPassword:
+                return "Passwords need at least 6 characters.";
+
+            case AuthError.NetworkRequestFailed:
+                return "No connection. Check your internet and try again.";
+
+            case AuthError.TooManyRequests:
+                return "Too many attempts. Wait a minute and try again.";
+
+            default:
+                return "Something went wrong. Please try again.";
             }
         }
     }
 }
+    
+
