@@ -145,14 +145,22 @@ $ff = (Get-Command ffmpeg).Source
   -c:a aac -b:a 160k "Submission\DDA_Asg1_Evergreen_Video.mp4"
 ```
 
-If the recording is longer than 5 minutes, speed up the slow parts (scanning) instead of cutting:
+If the recording is longer than 5 minutes, speed up the whole clip instead of cutting. The simplest reliable version (no narration):
 
 ```powershell
-# 2x speed from 1:00 to 2:00, keep the rest normal
-& $ff -i raw.mp4 -filter_complex `
-  "[0:v]trim=0:60,setpts=PTS-STARTPTS[v1];[0:v]trim=60:120,setpts=0.5*(PTS-STARTPTS)[v2];[0:v]trim=120,setpts=PTS-STARTPTS[v3];[v1][v2][v3]concat=n=3:v=1:a=0[v];[0:a]atempo=2.0[a2]" `
-  -map "[v]" -map "[a2]" -c:v libx264 -crf 21 out.mp4
+# 2x speed, no audio
+& $ff -i raw.mp4 -filter_complex "[0:v]setpts=0.5*PTS[v]" -map "[v]" -an `
+  -c:v libx264 -crf 21 -pix_fmt yuv420p fast.mp4
 ```
+
+If you recorded a voiceover, keep the audio in sync with `atempo`:
+
+```powershell
+& $ff -i raw.mp4 -filter_complex "[0:v]setpts=0.5*PTS[v];[0:a]atempo=2.0[a]" `
+  -map "[v]" -map "[a]" -c:v libx264 -crf 21 -c:a aac -b:a 160k fast.mp4
+```
+
+For partial speed-ups (for example only the scanning section), use **CapCut** — it is much easier to drag the speed of one clip than to write filter graphs.
 
 Add a 3-second title card and a 5-second end card in **CapCut** (free) or **Canva** — both also do captions and music more easily than ffmpeg. Title card text:
 
